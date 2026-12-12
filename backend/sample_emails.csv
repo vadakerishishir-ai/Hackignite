@@ -1,0 +1,6 @@
+sender,subject,body
+customer1@gmail.com,Order not delivered,My order has not arrived yet
+customer2@gmail.com,Refund request,I want a refund for my cancelled order
+customer3@gmail.com,Product damaged,The product arrived damaged
+customer4@gmail.com,Payment issue,My payment was deducted twice
+customer5@gmail.com,Delivery delay,My package is delayed by four days
