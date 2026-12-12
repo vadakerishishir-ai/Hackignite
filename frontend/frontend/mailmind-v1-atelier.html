@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailMind AI — Smart Email Triage & Action Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E5D3BE;
+      --bg-warm: #D8BF9F;
+      --card: #FFFDF9;
+      --card-glass: rgba(255, 250, 244, 0.88);
+      --border: rgba(58, 36, 20, 0.12);
+      --ink: #261810;
+      --navy: #332016;
+      --muted: #695344;
+      --cyan: #0E7490;
+      --yellow: #EAB308;
+      --violet: #9370DB;
+      --violet-soft: #EFE8FC;
+      --yellow-soft: #FEF3C7;
+      --cyan-soft: #E0F2FE;
+      --shadow-soft: 0 22px 52px rgba(48, 28, 14, 0.13);
+      --shadow-card: 0 10px 30px rgba(48, 28, 14, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 400;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    /* First Live Video Background Layer (Lighter Warm Brown Silk Ribbons) */
+    .ambient-stage {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: linear-gradient(135deg, #EFE2D2 0%, #DFC9AF 55%, #D0B28F 100%);
+    }
+    #bgVideoCanvas { display: none; }
+    #bgVideo {
+      width: 100%; height: 100%; object-fit: cover; opacity: 0.90;
+    }
+    .video-scrim {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 25% 20%, rgba(255,248,240,0.22), rgba(168,125,86,0.14));
+    }
+
+    /* Hover-Pop-Up Side Navigation Bar (Horizontal Left-Edge MENU Pill) */
+    .side-hover-zone {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 22px; z-index: 95;
+    }
+    .side-pill-handle {
+      position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 96;
+      padding: 10px 16px 10px 12px; border-radius: 0 999px 999px 0;
+      background: rgba(255, 253, 250, 0.90); backdrop-filter: blur(18px);
+      border: 1px solid rgba(58,36,20,0.12); border-left: none;
+      box-shadow: 0 12px 30px rgba(48,28,14,0.14);
+      display: flex; flex-direction: row; align-items: center; gap: 8px;
+      cursor: pointer; transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .side-pill-handle span {
+      writing-mode: horizontal-tb; transform: none;
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; color: var(--ink);
+    }
+    .side-drawer {
+      position: fixed; left: 14px; top: 50%;
+      transform: translate3d(-115%, -50%, 0);
+      width: 248px; z-index: 98;
+      background: rgba(255, 253, 250, 0.92); backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 26px;
+      padding: 18px 14px; box-shadow: 0 28px 65px rgba(17,24,39,0.18);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      opacity: 0; pointer-events: none;
+    }
+    .side-nav-wrap:hover .side-drawer,
+    .side-nav-wrap.open .side-drawer {
+      transform: translate3d(0, -50%, 0);
+      opacity: 1; pointer-events: auto;
+    }
+    .side-nav-wrap:hover .side-pill-handle,
+    .side-nav-wrap.open .side-pill-handle {
+      opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(-10px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 17px; color: var(--ink); text-decoration: none; padding: 4px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--violet), var(--cyan));
+      color: #fff; display: grid; place-items: center; font-size: 15px;
+    }
+    .nav-links { display: flex; flex-direction: column; gap: 4px; }
+    .nav-link {
+      border: none; background: transparent; padding: 10px 13px; border-radius: 12px;
+      font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted);
+      cursor: pointer; transition: all 0.2s ease; text-decoration: none; text-align: left;
+      display: flex; align-items: center; gap: 9px;
+    }
+    .nav-link:hover { color: var(--ink); background: rgba(17,24,39,0.06); transform: translateX(3px); }
+    .nav-link.active { background: var(--ink); color: #fff; }
+
+    .btn-pill {
+      border: none; border-radius: 999px; padding: 11px 22px;
+      font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-dark { background: var(--ink); color: #fff; box-shadow: 0 8px 20px rgba(17,24,39,0.18); }
+    .btn-dark:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(17,24,39,0.25); }
+    .btn-light { background: rgba(255,255,255,0.88); color: var(--ink); border: 1px solid var(--border); backdrop-filter: blur(10px); }
+    .btn-light:hover { background: #fff; }
+    .btn-cyan { background: linear-gradient(135deg, var(--cyan), #0E7490); color: #fff; }
+
+    .page-shell { position: relative; z-index: 2; width: min(1180px, calc(100% - 28px)); margin: 0 auto; }
+
+    /* FULL-PAGE WEB NAME SPLASH HERO (100dvh for Mac/Tablet/Mobile) */
+    .hero {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 16px;
+      position: relative;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 999px;
+      background: rgba(255,250,244,0.82); backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--cyan);
+      margin-bottom: 22px; box-shadow: 0 8px 24px rgba(68,45,28,0.06);
+    }
+    .hero h1 {
+      font-size: clamp(52px, 9.5vw, 122px);
+      line-height: 0.96;
+      letter-spacing: -0.025em;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 auto 20px;
+    }
+    .hero-grad {
+      background: linear-gradient(135deg, #2C1E15 10%, #7C583F 50%, #0E7490 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .scroll-cue {
+      position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      animation: bounceCue 2s ease-in-out infinite; cursor: pointer;
+    }
+    @keyframes bounceCue { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 7px); } }
+    .inline-ico {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 54px; height: 54px; border-radius: 16px; vertical-align: middle; margin: 0 6px;
+      font-size: 24px; box-shadow: 0 12px 28px rgba(0,0,0,0.1);
+      animation: bobIcon 3.2s ease-in-out infinite alternate;
+    }
+    .ico-yellow { background: var(--yellow); color: var(--ink); }
+    .ico-violet { background: var(--violet-soft); color: #6D28D9; animation-delay: -1.4s; }
+    @keyframes bobIcon {
+      0% { transform: translateY(0) rotate(-4deg); }
+      100% { transform: translateY(-8px) rotate(5deg); }
+    }
+    .hero p { max-width: 620px; margin: 0 auto 28px; color: var(--muted); font-size: 17.5px; }
+
+    /* 3D Scroll-Tilting Live SaaS Preview Frame */
+    .preview-frame-wrap { perspective: 1200px; margin: 10px auto 54px; max-width: 1060px; }
+    .preview-frame {
+      background: rgba(255,255,255,0.94); border: 1px solid var(--border);
+      border-radius: 24px; padding: 18px; box-shadow: 0 30px 70px rgba(20, 34, 56, 0.12);
+      transform: rotateX(6deg) scale(0.98);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .preview-frame.flat { transform: rotateX(0deg) scale(1); }
+    .preview-topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+      font-size: 12.5px; color: var(--muted);
+    }
+
+    /* Section Headings */
+    .sec { padding: 48px 0; scroll-margin-top: 84px; }
+    .sec-center { text-align: center; margin-bottom: 30px; }
+    .sec-center h2 { font-size: clamp(26px, 3.6vw, 40px); color: var(--ink); margin-top: 10px; }
+    .sec-icons { display: inline-flex; gap: 10px; }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+      opacity: 0; transform: translateY(34px) scale(0.975);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0) scale(1); }
+
+    /* Reference "How It Works" Interactive 3-Step Story Card */
+    .story-card {
+      background: var(--card-glass); backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 28px;
+      padding: 34px; box-shadow: var(--shadow-soft);
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; align-items: center;
+    }
+    .story-tabs { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+    .story-tab {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: #fff; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .story-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .story-stage {
+      background: linear-gradient(135deg, #FBF6F0, #F2ECF9); border-radius: 22px;
+      padding: 24px; border: 1px solid var(--border); min-height: 250px;
+      display: flex; flex-direction: column; justify-content: center; gap: 12px;
+      transition: all 0.3s ease;
+    }
+    .float-mini-card {
+      background: #fff; border-radius: 14px; padding: 13px 16px;
+      border: 1px solid var(--border); box-shadow: var(--shadow-card);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      animation: floatMini 4s ease-in-out infinite alternate;
+    }
+    @keyframes floatMini { 0% { transform: translateY(0); } 100% { transform: translateY(-5px); } }
+
+    /* Reference "All the Tools You Need" Interactive Workspace Pill Switcher */
+    .tool-pills {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px;
+    }
+    .tool-pill {
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      padding: 10px 18px; border-radius: 999px; font-family: inherit;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+    .tool-pill:hover { color: var(--ink); transform: translateY(-1px); }
+    .tool-pill.active { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 8px 20px rgba(17,24,39,0.16); }
+
+    .workspace-card {
+      background: var(--card-glass); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 28px;
+      padding: 28px; box-shadow: var(--shadow-soft);
+      min-height: 440px;
+    }
+    .tool-panel { display: none; animation: fadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    .tool-panel.active { display: block; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Badges & Controls */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .b-Critical { background: #FEE2E2; color: #B91C1C; }
+    .b-High { background: #FEF3C7; color: #B45309; }
+    .b-Medium { background: #E0F2FE; color: #0369A1; }
+    .b-Low { background: #D1FAE5; color: #047857; }
+    .b-cat { background: rgba(17,24,39,0.07); color: var(--ink); }
+    .sla-ok { background: #DCFCE7; color: #166534; }
+    .sla-warn { background: #FEF3C7; color: #B45309; }
+    .sla-breach { background: #FEE2E2; color: #B91C1C; }
+
+    .input {
+      width: 100%; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--border);
+      background: #fff; font-family: inherit; font-size: 13.5px; outline: none;
+    }
+    .input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(8,145,178,0.12); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+
+    /* Kanban */
+    .kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 14px; overflow-x: auto; }
+    .k-col { background: #F7F1E8; border-radius: 18px; padding: 13px; min-height: 390px; border: 1px solid var(--border); }
+    .k-col.over { background: #E0F7FA; border-color: var(--cyan); }
+    .k-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .k-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 10px; cursor: grab; box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      transition: transform 0.18s ease;
+    }
+    .k-card:hover { transform: translateY(-2px); }
+
+    /* Reference Animated Stats Section ("500+ emails/day", "30s triage") */
+    .orbit-stats {
+      background: var(--card-glass); border-radius: 28px; padding: 48px 28px;
+      border: 1px solid rgba(255,255,255,0.95); box-shadow: var(--shadow-soft);
+      text-align: center; position: relative;
+    }
+    .big-counter { font-size: clamp(44px, 6vw, 72px); font-weight: 800; color: var(--ink); margin: 8px 0 24px; }
+    .stat-chips-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 860px; margin: 0 auto; }
+    .stat-chip-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+      box-shadow: var(--shadow-card); transition: transform 0.25s ease;
+    }
+    .stat-chip-card:hover { transform: translateY(-5px); }
+    .stat-chip-card strong { display: block; font-size: 26px; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink); }
+    .stat-chip-card span { font-size: 12.5px; color: var(--muted); }
+
+    /* Reference Giant Display Banner */
+    .giant-word {
+      font-size: clamp(58px, 12vw, 132px); font-weight: 800; text-align: center;
+      color: rgba(167, 139, 250, 0.45); line-height: 0.95; letter-spacing: -0.04em;
+      user-select: none; margin-bottom: -14px;
+    }
+
+    /* Reference FAQ Accordion */
+    .faq-list { max-width: 780px; margin: 0 auto; display: grid; gap: 10px; }
+    .faq-item {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    }
+    .faq-q {
+      width: 100%; border: none; background: transparent; padding: 17px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left;
+    }
+    .faq-a { display: none; padding: 0 20px 16px; font-size: 13.5px; color: var(--muted); }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-plus { transform: rotate(45deg); }
+    .faq-plus { font-size: 20px; transition: transform 0.2s ease; }
+
+    /* Reference Dark Rounded Footer */
+    .dark-footer {
+      background: #141926; color: #fff; border-radius: 28px;
+      padding: 42px 34px 28px; margin: 40px 0 30px; position: relative; overflow: hidden;
+    }
+    .footer-wm {
+      font-size: clamp(60px, 12vw, 140px); font-weight: 800; color: rgba(255,255,255,0.04);
+      position: absolute; bottom: -26px; left: 24px; pointer-events: none; line-height: 1;
+    }
+
+    /* Slide-Over Ticket Inspector Drawer */
+    .drawer-bg { position: fixed; inset: 0; background: rgba(17,24,39,0.38); backdrop-filter: blur(4px); z-index: 90; display: none; justify-content: flex-end; }
+    .drawer-bg.open { display: flex; }
+    .drawer { width: min(600px, 100vw); height: 100vh; overflow-y: auto; background: #FFFDF9; padding: 26px; box-shadow: -20px 0 60px rgba(0,0,0,0.18); animation: slideL 0.25s ease; }
+    @keyframes slideL { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Floating AI Bot */
+    .bot-fab { position: fixed; right: 24px; bottom: 24px; z-index: 80; padding: 12px 18px; border-radius: 999px; border: none; background: var(--ink); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; box-shadow: 0 12px 28px rgba(17,24,39,0.28); }
+    .bot-box { position: fixed; right: 24px; bottom: 80px; width: min(380px, calc(100vw - 32px)); height: 470px; z-index: 85; background: rgba(255,253,249,0.97); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 24px 60px rgba(17,24,39,0.2); display: none; flex-direction: column; overflow: hidden; }
+    .bot-box.open { display: flex; }
+    .msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 13px; white-space: pre-line; }
+    .msg.ai { align-self: flex-start; background: #F5ECE2; }
+    .msg.user { align-self: flex-end; background: var(--ink); color: #fff; }
+    .chip { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+
+    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 13px; font-weight: 500; display: none; z-index: 120; max-width: calc(100vw - 32px); text-align: center; }
+    .toast.show { display: block; }
+    .error-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; border-radius: 14px; margin-bottom: 16px;
+      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 13px; font-weight: 500;
+    }
+    .error-banner.show { display: flex; }
+    .field-err { font-size: 11.5px; color: #B91C1C; margin-top: 4px; display: none; }
+    .field-err.show { display: block; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(38,24,16,0.45); backdrop-filter: blur(6px); z-index: 110; display: none; place-items: center; padding: 16px; }
+    .modal-bg.open { display: grid; }
+    .modal-card { width: min(500px, 100%); max-height: 92dvh; overflow-y: auto; background: #FFFDF9; border: 1px solid var(--border); border-radius: 24px; padding: 26px; box-shadow: 0 28px 70px rgba(38,24,16,0.25); }
+    .role-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: rgba(255,250,244,0.88); border: 1px solid var(--border); margin-bottom: 18px; box-shadow: var(--shadow-card); }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #F3E8DA; padding: 4px; border-radius: 12px; margin-bottom: 16px; }
+    .auth-tab { border: none; background: transparent; padding: 9px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .auth-tab.active { background: var(--ink); color: #fff; }
+
+    /* Responsive Across Mac (1440+), Laptop (1024-1280), Tablet (768-1023), Mobile (<=767) */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (min-width: 1440px) {
+      .page-shell { width: min(1260px, calc(100% - 48px)); }
+    }
+    @media (max-width: 1024px) {
+      .story-card, .grid-2, .stat-chips-row { grid-template-columns: 1fr; }
+      .kanban { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+      .workspace-card, .story-card { padding: 20px; }
+    }
+    @media (max-width: 767px) {
+      .page-shell { width: calc(100% - 20px); }
+      .kanban { grid-template-columns: 1fr; }
+      .inline-ico { width: 38px; height: 38px; font-size: 18px; }
+      .side-pill-handle { top: auto; bottom: 24px; left: 14px; transform: none; flex-direction: row; padding: 10px 14px; }
+      .side-pill-handle span { writing-mode: horizontal-tb; transform: none; }
+      .side-nav-wrap.open .side-pill-handle { transform: translateX(-10px); }
+      .side-drawer { top: auto; bottom: 20px; left: 10px; transform: translate3d(-115%, 0, 0); width: calc(100vw - 20px); max-width: 300px; }
+      .side-nav-wrap:hover .side-drawer, .side-nav-wrap.open .side-drawer { transform: translate3d(0, 0, 0); }
+      .bot-fab { bottom: 24px; right: 14px; padding: 11px 15px; }
+      .bot-box { right: 10px; bottom: 76px; width: calc(100vw - 20px); height: 70dvh; }
+      .drawer { width: 100vw; padding: 18px; }
+      .dark-footer { padding: 26px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-stage">
+    <canvas id="bgVideoCanvas" width="960" height="540"></canvas>
+    <video id="bgVideo" autoplay muted loop playsinline></video>
+    <div class="video-scrim"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Hover-Pop-Up Side Navigation Bar -->
+  <div class="side-nav-wrap" id="sideNavWrap">
+    <div class="side-hover-zone"></div>
+    <div class="side-pill-handle" onclick="document.getElementById('sideNavWrap').classList.toggle('open')" title="Hover for Navigation">
+      <div class="brand-badge" style="width:26px;height:26px;font-size:12px;border-radius:8px;">M</div>
+      <span>MENU</span>
+    </div>
+    <aside class="side-drawer">
+      <a class="brand" href="#sec-hero"><div class="brand-badge">M</div><span>MailMind AI</span></a>
+      <nav class="nav-links">
+        <button class="nav-link active" onclick="document.getElementById('sec-hero').scrollIntoView({behavior:'smooth'})">✨ Home Title</button>
+        <button class="nav-link" onclick="jumpToTool('dash', this)">📊 Dashboard</button>
+        <button class="nav-link" onclick="jumpToTool('inbox', this)">📥 Inbox &amp; Upload</button>
+        <button class="nav-link" onclick="jumpToTool('triage', this)">🧠 AI Triage</button>
+        <button class="nav-link" onclick="jumpToTool('board', this)">🗂️ Action Board</button>
+        <button class="nav-link" onclick="jumpToTool('org', this)">🏢 Org &amp; Team</button>
+        <button class="nav-link" onclick="jumpToTool('history', this)">📜 Completed History</button>
+        <button class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">⚙️ How It Works</button>
+        <button class="nav-link" onclick="document.getElementById('sec-faq').scrollIntoView({behavior:'smooth'})">❓ FAQ &amp; Help</button>
+      </nav>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:8px;">
+        <button class="btn-pill btn-light" style="justify-content:center;padding:9px 14px;" onclick="openAuth('login')">🔐 Login / Sign Up</button>
+        <button class="btn-pill btn-dark" style="justify-content:center;padding:9px 14px;" onclick="requireAuth(() => loadSample())">⚡ Load Sample Inbox</button>
+        <button class="btn-pill btn-cyan" style="justify-content:center;padding:9px 14px;" onclick="requireAuth(() => toggleFloatBot())">🤖 AI Doubt Bot</button>
+        <button class="btn-pill btn-light" id="sideLogoutBtn" style="display:none;justify-content:center;padding:9px 14px;color:#B91C1C;" onclick="logoutAuth()">🚪 Logout</button>
+      </div>
+    </aside>
+  </div>
+
+  <main class="page-shell">
+    <!-- FULL-PAGE 100VH WEB NAME SPLASH -->
+    <section class="hero reveal" id="sec-hero">
+      <div class="hero-eyebrow">✉️ Intelligent Customer Support Triage &amp; SLA Action Board</div>
+      <h1>
+        <span class="hero-grad">MailMind</span>
+        <span class="inline-ico ico-yellow">✉️</span>
+        <span class="inline-ico ico-violet">🧠</span>
+        <span class="hero-grad">AI</span>
+      </h1>
+      <p>Convert chaotic customer emails into organized, prioritized support tickets—with explainable AI, duplicate suppression, follow-up merging, and live SLA tracking.</p>
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <button class="btn-pill btn-dark" onclick="enterWorkspace()">Enter Workspace ↓</button>
+        <button class="btn-pill btn-light" onclick="openAuth('signup')">🔐 Sign Up / Login</button>
+        <button class="btn-pill btn-light" onclick="requireAuth(() => { loadSample(); jumpToTool('triage'); })">⚡ Load Sample Inbox</button>
+      </div>
+      <div class="scroll-cue" onclick="enterWorkspace()">
+        <span>Scroll to Explore</span>
+        <span>⌄</span>
+      </div>
+    </section>
+
+    <!-- PRE-LOGIN AUTHENTICATION GATE (Replaces Live Queue until Login / Sign Up) -->
+    <section class="sec reveal" id="authGateCard" style="max-width:780px;margin:0 auto 36px;text-align:center;">
+      <div class="workspace-card" style="padding:36px 28px;">
+        <div class="hero-eyebrow" style="margin-bottom:12px;">🔒 Workspace Locked Until Authentication</div>
+        <h2 style="font-size:clamp(26px,3.6vw,38px);margin-bottom:10px;">Sign Up or Login to Unlock MailMind Live Queue</h2>
+        <p style="font-size:15px;color:var(--muted);max-width:560px;margin:0 auto 22px;">Access customer tickets, AI priority triage, organization invites, and SLA countdowns based on your role.</p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+          <button class="btn-pill btn-dark" onclick="openAuth('login')">🔐 Sign In</button>
+          <button class="btn-pill btn-cyan" onclick="openAuth('signup')">✨ Register &amp; Get Unique ID</button>
+        </div>
+        <div style="padding-top:16px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">Quick Demo Sign-In (Test Each Role Dashboard):</div>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pill btn-light" style="padding:7px 14px;font-size:12px;" onclick="demoLogin('Company Admin')">👑 Company Admin</button>
+            <button class="btn-pill btn-light" style="padding:7px 14px;font-size:12px;" onclick="demoLogin('Support Manager')">📊 Support Manager</button>
+            <button class="btn-pill btn-light" style="padding:7px 14px;font-size:12px;" onclick="demoLogin('Customer Support Agent')">🎧 Support Agent</button>
+            <button class="btn-pill btn-light" style="padding:7px 14px;font-size:12px;" onclick="demoLogin('Individual User')">👤 Individual User</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D Scroll-Tilting Live Preview Frame (Shown ONLY after Login / Sign Up) -->
+    <section id="sec-live-queue" class="reveal" style="display:none;">
+      <div class="preview-frame-wrap">
+        <div class="preview-frame" id="heroFrame">
+          <div class="preview-topbar">
+            <span><strong>MailMind Live Queue</strong> • Click any ticket below to inspect &amp; reply</span>
+            <span class="badge sla-ok" id="heroLiveStat">0 active tickets • SLA Live</span>
+          </div>
+          <div id="heroQueuePreview" style="display:grid;gap:8px;text-align:left;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALL THE TOOLS YOU NEED (Shown ONLY after Login / Sign Up) -->
+    <section class="sec reveal" id="sec-workspace" style="display:none;">
+      <div class="sec-center">
+        <h2>All the tools you need</h2>
+      </div>
+
+      <div class="tool-pills">
+        <button class="tool-pill active" data-tool="dash" onclick="switchTool('dash')">📊 Dashboard</button>
+        <button class="tool-pill" data-tool="inbox" onclick="switchTool('inbox')">📥 Inbox &amp; Upload</button>
+        <button class="tool-pill" data-tool="triage" onclick="switchTool('triage')">🧠 AI Classification</button>
+        <button class="tool-pill" data-tool="board" onclick="switchTool('board')">🗂️ Action Board</button>
+        <button class="tool-pill" data-tool="org" onclick="switchTool('org')">🏢 Org &amp; Access</button>
+        <button class="tool-pill" data-tool="history" onclick="switchTool('history')">📜 History (<span id="histCount">0</span>)</button>
+        <button class="tool-pill" data-tool="help" onclick="switchTool('help')">🤖 AI Doubt Bot</button>
+      </div>
+
+      <!-- Role-Based Access Session Strip -->
+      <div class="role-bar" id="roleBar"></div>
+
+      <div class="workspace-card">
+        <div class="error-banner" id="errorBanner">
+          <span id="errorText">⚠️ Error occurred.</span>
+          <button onclick="this.parentElement.classList.remove('show')" style="background:none;border:none;color:#991B1B;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+        <!-- Global Search/Filter Bar inside Workspace -->
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <input class="input" id="qSearch" placeholder="🔍 Search ticket ID, order #ORD-9921, customer..." style="flex:1;min-width:200px;" />
+          <select class="input" id="qUrg" onchange="applyV1Filter(true)" style="width:auto;"><option value="ALL">All Urgencies</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+          <select class="input" id="qCat" onchange="applyV1Filter(true)" style="width:auto;"><option value="ALL">All Categories</option><option>Refund Request</option><option>Bug Report</option><option>Delivery Complaint</option><option>General Inquiry</option><option>Spam</option></select>
+          <span id="filterStatV1" style="font-size:12px;color:var(--muted);font-weight:600;"></span>
+          <button class="btn-pill btn-light" id="resetFilterV1Btn" style="display:none;padding:7px 12px;font-size:12px;" onclick="resetFilters()">✕ Reset</button>
+          <button class="btn-pill btn-cyan" style="padding:8px 15px;" onclick="loadSample()">⚡ Sample Data</button>
+        </div>
+
+        <!-- PANEL 1: DASHBOARD -->
+        <div class="tool-panel active" id="panel-dash">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom:12px;">Category Distribution</h3>
+              <div id="dashBars"></div>
+            </div>
+            <div>
+              <h3 style="margin-bottom:12px;">Urgency &amp; SLA Breakdown</h3>
+              <div id="dashUrgList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: INBOX -->
+        <div class="tool-panel" id="panel-inbox">
+          <div class="grid-2">
+            <form id="pasteForm" novalidate>
+              <h3 style="margin-bottom:10px;">Paste Customer Email</h3>
+              <div class="grid-2" style="gap:8px;">
+                <div class="field"><label>Name</label><input class="input" id="inName" placeholder="Rohan Kulkarni" /></div>
+                <div class="field"><label>Email *</label><input class="input" id="inEmail" type="email" placeholder="rohan@mail.com" /><div class="field-err" id="errEmail">Please enter a valid email address.</div></div>
+              </div>
+              <div class="field"><label>Subject *</label><input class="input" id="inSubj" placeholder="Payment deducted twice #ORD-9921" /><div class="field-err" id="errSubj">Subject cannot be empty.</div></div>
+              <div class="field"><label>Body *</label><textarea class="input" id="inBody" rows="3" placeholder="Paste email body..."></textarea><div class="field-err" id="errBody">Email body must be at least 10 characters.</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-pill btn-dark" type="submit">Analyze &amp; Ingest</button>
+                <button class="btn-pill btn-light" type="button" onclick="fillFollowup()">Test Follow-Up Merge</button>
+                <button class="btn-pill btn-light" type="button" onclick="simulateErrorDemo()">Test Error Handler</button>
+              </div>
+            </form>
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+              <div>
+                <h3 style="margin-bottom:8px;">Bulk CSV / JSON / EML Upload</h3>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Drop a batch file or load the sample inbox. Exact duplicates are automatically suppressed.</p>
+                <label for="fileUp" style="display:block;border:2px dashed rgba(8,145,178,0.4);border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:#FAF6F1;">
+                  <strong>📂 Click to Upload .CSV, .JSON, or .EML</strong>
+                  <input id="fileUp" type="file" accept=".csv,.json,.eml,.txt" style="display:none;" />
+                </label>
+              </div>
+              <button class="btn-pill btn-cyan" style="justify-content:center;" onclick="loadSample()">⚡ Load 8-Email Hackathon Sample Inbox</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: AI CLASSIFICATION -->
+        <div class="tool-panel" id="panel-triage">
+          <div id="triageCards" style="display:grid;gap:12px;"></div>
+        </div>
+
+        <!-- PANEL 4: KANBAN ACTION BOARD -->
+        <div class="tool-panel" id="panel-board">
+          <div class="kanban" id="kanbanBoard"></div>
+        </div>
+
+        <!-- PANEL 4B: ORGANIZATION, INVITES & ROLE-BASED ACCESS -->
+        <div class="tool-panel" id="panel-org">
+          <div id="orgPanelContent"></div>
+        </div>
+
+        <!-- PANEL 4C: COMPLETED TASK EMAIL HISTORY -->
+        <div class="tool-panel" id="panel-history">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h3>📜 Saved Completed Task Email History</h3>
+              <p style="font-size:12.5px;color:var(--muted);">Automatically saved to browser storage whenever any email task is resolved.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn-pill btn-cyan" style="padding:7px 14px;font-size:12px;" onclick="exportHistoryV1()">💾 Export History (.JSON)</button>
+              <button class="btn-pill btn-light" style="padding:7px 14px;font-size:12px;color:#B91C1C;" onclick="clearHistoryV1()">🗑️ Clear History</button>
+            </div>
+          </div>
+          <div id="historyListV1" style="display:grid;gap:10px;"></div>
+        </div>
+
+        <!-- PANEL 5: INLINE AI HELP BOT -->
+        <div class="tool-panel" id="panel-help">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom:10px;">Ask MailMind AI Any Doubt</h3>
+              <p style="font-size:13.5px;color:var(--muted);margin-bottom:14px;">Ask about overdue SLAs, why a ticket was marked Critical, how duplicate detection works, or how to wire Express APIs.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button class="chip" onclick="askBot('Summarize live queue')">Summarize live queue</button>
+                <button class="chip" onclick="askBot('Which tickets are overdue?')">Which tickets are overdue?</button>
+                <button class="chip" onclick="askBot('How does duplicate check work?')">Duplicate check?</button>
+                <button class="chip" onclick="askBot('How does thread merge work?')">Thread merge?</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;height:320px;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#FAF7F2;">
+              <div class="msgs" id="inlineBotMsgs"></div>
+              <div style="display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--border);">
+                <input class="input" id="inlineBotIn" placeholder="Ask a doubt..." onkeydown="if(event.key==='Enter')sendBot('in')" />
+                <button class="btn-pill btn-dark" style="padding:8px 16px;" onclick="sendBot('in')">Ask</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANIMATED STATS & GIANT DISPLAY WORDMARK (Reference Style) -->
+    <section class="sec reveal">
+      <div class="giant-word">MailMind</div>
+      <div class="orbit-stats">
+        <div style="font-size:13px;font-weight:700;color:var(--muted);">Live Triage Telemetry</div>
+        <div class="big-counter" id="animCounter">0 Tickets</div>
+        <div class="stat-chips-row">
+          <div class="stat-chip-card"><strong id="stCrit">0</strong><span>Critical &amp; High Active</span></div>
+          <div class="stat-chip-card"><strong id="stMerged">0</strong><span>Follow-ups Merged</span></div>
+          <div class="stat-chip-card"><strong id="stDupes">0</strong><span>Duplicates Blocked</span></div>
+          <div class="stat-chip-card"><strong id="stSla">0</strong><span>SLA At Risk / Overdue</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS (Placed near bottom) -->
+    <section class="sec reveal" id="sec-how">
+      <div class="sec-center">
+        <div class="sec-icons">
+          <span class="inline-ico ico-yellow">🔗</span>
+          <span class="inline-ico ico-violet">✨</span>
+        </div>
+        <h2>How It Works</h2>
+      </div>
+      <div class="story-card">
+        <div>
+          <h3 id="storyTitle" style="font-size:26px;margin-bottom:10px;">All Your Support Emails. One Hub.</h3>
+          <p id="storyDesc" style="color:var(--muted);font-size:15px;">Paste raw emails, drop CSV/JSON batches, or load our sample dataset. MailMind instantly classifies intent and extracts Order IDs and refund amounts.</p>
+          <div class="story-tabs">
+            <button class="story-tab active" onclick="setStory(0, this)">01. Ingest &amp; Extract</button>
+            <button class="story-tab" onclick="setStory(1, this)">02. Merge &amp; Dedupe</button>
+            <button class="story-tab" onclick="setStory(2, this)">03. SLA &amp; AI Drafts</button>
+          </div>
+        </div>
+        <div class="story-stage" id="storyStage"></div>
+      </div>
+    </section>
+
+    <!-- FAQ ACCORDION (Near bottom) -->
+    <section class="sec reveal" id="sec-faq">
+      <div class="sec-center"><h2>FAQ</h2></div>
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How do I use MailMind in 3 simple steps?</span><span class="faq-plus">+</span></button>
+          <div class="faq-a">1) Click <b>Load Sample Inbox</b> (or paste/upload CSV/JSON in Inbox). 2) Review AI categories &amp; explanations in <b>AI Classification</b>. 3) Drag tickets on the <b>Action Board</b> and click any ticket to edit its AI reply draft.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How does duplicate detection &amp; thread merging work?</span><span class="faq-plus">+</span></button>
+          <div class="faq-a">Identical emails are hashed and blocked from creating duplicate tickets. Follow-up emails from the same sender with matching Order ID or category merge into one unified thread and auto-escalate urgency.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How are SLA deadlines tracked?</span><span class="faq-plus">+</span></button>
+          <div class="faq-a">Critical issues get 4 hrs, Bugs 6 hrs, Delivery 18 hrs, Refunds 24 hrs, and General Inquiries 48 hrs. Countdowns tick live every second and highlight approaching or overdue breaches.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How do I connect this frontend to an Express backend?</span><span class="faq-plus">+</span></button>
+          <div class="faq-a">All classification, hashing, and sample methods are isolated inside <code>MailMindApiService</code> at the top of the script—replace them with <code>fetch('/api/...')</code> calls.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DARK ROUNDED FOOTER (Reference Style) -->
+    <footer class="dark-footer reveal">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;position:relative;z-index:2;">
+        <div>
+          <div style="font-size:12px;color:#9CA3AF;margin-bottom:6px;">Smart Customer Support Triage</div>
+          <div style="font-size:28px;font-weight:800;font-family:'Plus Jakarta Sans',sans-serif;">MailMind AI • PS01</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button class="btn-pill btn-light" onclick="jumpToTool('inbox')">Try Email Ingest</button>
+          <button class="btn-pill btn-cyan" onclick="toggleFloatBot()">🤖 Ask AI Help Bot</button>
+        </div>
+      </div>
+      <div class="footer-wm">MailMind</div>
+    </footer>
+  </main>
+
+  <!-- Slide-Over Ticket Detail Drawer -->
+  <div class="drawer-bg" id="drawerBg" onclick="if(event.target===this)closeDrawer()">
+    <div class="drawer" id="drawerBody"></div>
+  </div>
+
+  <!-- Sign Up & Login Modal -->
+  <div class="modal-bg" id="authModal" onclick="if(event.target===this)closeAuth()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:24px;">MailMind Account &amp; Workspace</h3>
+        <button class="btn-pill btn-light" style="padding:5px 11px;" onclick="closeAuth()">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="setAuthTab('login')">Login</button>
+        <button class="auth-tab" id="tabSignup" onclick="setAuthTab('signup')">Sign Up (Register)</button>
+      </div>
+      <div id="authErr" class="error-banner" style="margin-bottom:12px;"><span id="authErrTxt"></span></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" novalidate onsubmit="handleLogin(event)">
+        <div class="field"><label>Email *</label><input class="input" id="logEmail" type="email" placeholder="admin@acme.com" /></div>
+        <div class="field"><label>Password *</label><input class="input" id="logPass" type="password" placeholder="••••••" /></div>
+        <button class="btn-pill btn-dark" style="width:100%;justify-content:center;margin-bottom:14px;" type="submit">Login to Dashboard</button>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;">Instant Demo Role Sign-In:</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" class="btn-pill btn-light" style="padding:8px 10px;font-size:12px;justify-content:center;" onclick="demoLogin('Company Admin')">👑 Company Admin</button>
+          <button type="button" class="btn-pill btn-light" style="padding:8px 10px;font-size:12px;justify-content:center;" onclick="demoLogin('Support Manager')">📊 Support Manager</button>
+          <button type="button" class="btn-pill btn-light" style="padding:8px 10px;font-size:12px;justify-content:center;" onclick="demoLogin('Customer Support Agent')">🎧 Support Agent</button>
+          <button type="button" class="btn-pill btn-light" style="padding:8px 10px;font-size:12px;justify-content:center;" onclick="demoLogin('Individual User')">👤 Individual User</button>
+        </div>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="signupForm" novalidate style="display:none;" onsubmit="handleSignup(event)">
+        <div class="field"><label>Full Name *</label><input class="input" id="regName" placeholder="e.g., Sarah Kapoor" /></div>
+        <div class="field"><label>Work Email *</label><input class="input" id="regEmail" type="email" placeholder="sarah@company.com" /></div>
+        <div class="field"><label>Password (min 6 chars) *</label><input class="input" id="regPass" type="password" placeholder="Create password" /></div>
+        <div class="field"><label>Account Role *</label>
+          <select class="input" id="regRole" onchange="toggleOrgField()">
+            <option value="Company Admin">1. Organization / Company Admin</option>
+            <option value="Customer Support Agent">2. Customer Support Agent</option>
+            <option value="Support Manager">3. Support Manager</option>
+            <option value="Individual User">4. Individual User (Freelancer / Solo)</option>
+          </select>
+        </div>
+        <div class="field" id="regOrgWrap"><label>Organization / Company Name *</label><input class="input" id="regOrg" placeholder="e.g., Acme Support Desk" /></div>
+        <div class="field" id="regInvWrap" style="display:none;"><label>Employee Invite Code (Optional)</label><input class="input" id="regInv" placeholder="e.g., INV-4821" /></div>
+        <button class="btn-pill btn-cyan" style="width:100%;justify-content:center;" type="submit">Create Account &amp; Generate User ID</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating AI Bot -->
+  <button class="bot-fab" onclick="toggleFloatBot()">🤖 AI Help Bot</button>
+  <div class="bot-box" id="floatBot">
+    <div style="padding:14px 16px;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;">
+      <strong>MailMind AI Help Bot</strong>
+      <button onclick="toggleFloatBot()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div class="msgs" id="floatBotMsgs"></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;padding:0 12px 8px;">
+      <button class="chip" onclick="askBot('Summarize live queue')">Queue</button>
+      <button class="chip" onclick="askBot('Which tickets are overdue?')">Overdue</button>
+      <button class="chip" onclick="askBot('Duplicate check')">Duplicates</button>
+    </div>
+    <div style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);background:#fff;">
+      <input class="input" id="floatBotIn" placeholder="Ask any doubt..." onkeydown="if(event.key==='Enter')sendBot('fl')" />
+      <button class="btn-pill btn-dark" style="padding:8px 14px;" onclick="sendBot('fl')">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const MailMindApiService = {
+      SLA: { Critical: 4, 'Bug Report': 6, 'Refund Request': 24, 'Delivery Complaint': 18, 'General Inquiry': 48, Spam: 72 },
+      hash(e, s, b) {
+        const str = `${e}|${s}|${b}`.toLowerCase().replace(/\s+/g, ' ').trim();
+        let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0).toString(16);
+      },
+      analyze(raw) {
+        const txt = `${raw.subject} ${raw.body}`.toLowerCase(), why = [];
+        let category = 'General Inquiry', confidence = 85;
+        if (/(win a prize|crypto giveaway|free seo|unsubscribe now)/.test(txt)) { category = 'Spam'; confidence = 97; why.push('Spam signature'); }
+        else if (/(refund|deducted twice|double charge|money back)/.test(txt)) { category = 'Refund Request'; confidence = 95; why.push('Refund keywords'); }
+        else if (/(error 500|crash|bug|broken|blocked|exception)/.test(txt)) { category = 'Bug Report'; confidence = 93; why.push('Error/bug signal'); }
+        else if (/(not arrived|delivery|delayed|shipping|tracking)/.test(txt)) { category = 'Delivery Complaint'; confidence = 90; why.push('Delivery delay'); }
+        else why.push('General support query');
+
+        let sentiment = 'Neutral';
+        if (/(unacceptable|angry|immediately|still waiting|blocked|twice)/.test(txt)) { sentiment = 'Frustrated'; why.push('Frustrated tone'); }
+        let urgency = 'Low';
+        if (category === 'Spam') urgency = 'Low';
+        else if (/(deducted twice|account blocked|error 500|immediately|critical)/.test(txt)) { urgency = 'Critical'; why.push('Critical SLA trigger'); }
+        else if (/(refund|not arrived|delayed|crash|still waiting)/.test(txt)) { urgency = 'High'; why.push('High customer impact'); }
+        else if (/(invoice|order|update)/.test(txt)) urgency = 'Medium';
+
+        const ord = `${raw.subject} ${raw.body}`.match(/(?:#|ord[-_]?|acc[-_]?)([a-z0-9-]{4,12})/i);
+        const amt = `${raw.subject} ${raw.body}`.match(/([₹$€£]\s?\d[\d,]*(?:\.\d{1,2})?)/);
+        return { category, confidence, urgency, sentiment, orderId: ord ? ord[1].toUpperCase() : 'N/A', amount: amt ? amt[1] : 'N/A', explainability: why.join(' • '), slaHours: urgency === 'Critical' ? 4 : (this.SLA[category] || 24) };
+      },
+      draft(t) {
+        const first = (t.senderName || 'Customer').split(' ')[0];
+        if (t.category === 'Spam') return 'Spam — no reply required.';
+        return `Hi ${first},\n\nThank you for reaching out${t.orderId !== 'N/A' ? ` regarding #${t.orderId}` : ''}. Your ${t.category.toLowerCase()} (${t.id}) is prioritized as ${t.urgency}.\n\nOur support team is resolving this right now and will confirm shortly.\n\nBest regards,\nMailMind Support`;
+      },
+      samples() {
+        const now = Date.now();
+        return [
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Payment deducted twice #ORD-9921', body: '₹2,499 deducted twice and account blocked. Resolve immediately!', timestamp: now - 1000 * 60 * 195 },
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Follow-up #ORD-9921', body: 'Still waiting on ₹2,499 double payment refund. Unacceptable!', timestamp: now - 1000 * 60 * 35 },
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Payment deducted twice #ORD-9921', body: '₹2,499 deducted twice and account blocked. Resolve immediately!', timestamp: now - 1000 * 60 * 10 },
+          { senderName: 'Meera Nair', senderEmail: 'meera@techcorp.in', subject: 'Checkout Error 500 crash #ACC-4410', body: 'Error 500 on invoice #ACC-4410.', timestamp: now - 1000 * 60 * 255 },
+          { senderName: 'Kabir Verma', senderEmail: 'kabir@outlook.com', subject: 'Order #ORD-7740 delayed', body: 'Order #ORD-7740 worth ₹1,200 not arrived.', timestamp: now - 1000 * 60 * 110 },
+          { senderName: 'Priya Menon', senderEmail: 'priya@design.co', subject: 'Product color inquiry', body: 'Is the desk mat available in ocean blue?', timestamp: now - 1000 * 60 * 80 },
+          { senderName: 'Arjun Patel', senderEmail: 'arjun@finops.io', subject: 'GST invoice #ORD-5532', body: 'Send GST invoice for ₹8,500.', timestamp: now - 1000 * 60 * 440 },
+          { senderName: 'Promo Deals', senderEmail: 'offers@win.biz', subject: 'Win a prize! Free SEO', body: 'Crypto giveaway! Unsubscribe now.', timestamp: now - 1000 * 60 * 20 }
+        ];
+      }
+    };
+
+    const st = { tickets: [], hashes: new Set(), merged: 0, dupes: 0, cols: ['New', 'Draft Ready', 'Ticket Created', 'Resolved'], rank: { Critical: 4, High: 3, Medium: 2, Low: 1 } };
+
+    // =========================================================================
+    // AUTHENTICATION, UNIQUE USER ID, ORGANIZATION & RBAC SERVICE
+    // =========================================================================
+    const AuthService = {
+      genId(prefix) { return `${prefix}-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`; },
+      state: {
+        currentUser: null,
+        users: [
+          { id: 'USR-1001', name: 'Sarah Kapoor', email: 'admin@acme.com', pass: '123456', role: 'Company Admin', orgId: 'ORG-8810', orgName: 'Acme Support Corp' },
+          { id: 'USR-2004', name: 'Vikram Rao', email: 'manager@acme.com', pass: '123456', role: 'Support Manager', orgId: 'ORG-8810', orgName: 'Acme Support Corp' },
+          { id: 'USR-3018', name: 'Aarav Mehta', email: 'agent@acme.com', pass: '123456', role: 'Customer Support Agent', orgId: 'ORG-8810', orgName: 'Acme Support Corp' },
+          { id: 'USR-4099', name: 'Priya Solo', email: 'priya@freelance.io', pass: '123456', role: 'Individual User', orgId: 'SOLO-4099', orgName: 'Personal Workspace' }
+        ],
+        invites: [
+          { code: 'INV-4821', name: 'Diya Nair', email: 'diya@acme.com', role: 'Customer Support Agent', status: 'Active' },
+          { code: 'INV-7392', name: 'Kabir Sen', email: 'kabir@acme.com', role: 'Customer Support Agent', status: 'Invited' }
+        ]
+      }
+    };
+    function syncAuthGate(scrollIntoQueue = false) {
+      const authed = !!AuthService.state.currentUser;
+      const gate = document.getElementById('authGateCard');
+      const liveQ = document.getElementById('sec-live-queue');
+      const ws = document.getElementById('sec-workspace');
+      const fab = document.querySelector('.bot-fab');
+      const loBtn = document.getElementById('sideLogoutBtn');
+      if (gate) gate.style.display = authed ? 'none' : 'block';
+      if (liveQ) liveQ.style.display = authed ? 'block' : 'none';
+      if (ws) ws.style.display = authed ? 'block' : 'none';
+      if (fab) fab.style.display = authed ? 'inline-flex' : 'none';
+      if (loBtn) loBtn.style.display = authed ? 'flex' : 'none';
+      if (authed) {
+        if (!orgTickets().length) ingest(MailMindApiService.samples());
+        renderRoleUI();
+        render();
+        if (scrollIntoQueue && liveQ) liveQ.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        document.getElementById('floatBot')?.classList.remove('open');
+        closeDrawer();
+      }
+    }
+    function orgTickets() {
+      const u = AuthService.state.currentUser;
+      return u ? st.tickets.filter(t => t.orgId === u.orgId) : [];
+    }
+    function logTicketAction(t, action) {
+      const u = AuthService.state.currentUser || { name: 'System', role: 'Auto', id: 'SYS' };
+      t.activity = t.activity || [];
+      t.activity.unshift({ by: u.name, role: u.role, uid: u.id, action, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      t.lastBy = `${u.name} (${u.role})`;
+    }
+    window.addPersonToOrg = (e) => {
+      e.preventDefault();
+      const u = AuthService.state.currentUser; if (!u) return;
+      const name = document.getElementById('addPName').value.trim();
+      const email = document.getElementById('addPEmail').value.trim();
+      const role = document.getElementById('addPRole').value;
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Enter a valid name and email to add a person.'); return; }
+      if (AuthService.state.users.some(x => x.email.toLowerCase() === email.toLowerCase())) { showError('A user with this email already exists.'); return; }
+      const uid = AuthService.genId('USR');
+      AuthService.state.users.push({ id: uid, name, email, pass: '123456', role, orgId: u.orgId, orgName: u.orgName });
+      e.target.reset();
+      toast(`Added ${name} (${uid}) to ${u.orgName} shared queue!`);
+      renderRoleUI(); render();
+    };
+    window.switchTeamMember = (uid) => {
+      const target = AuthService.state.users.find(x => x.id === uid);
+      if (!target) return;
+      AuthService.state.currentUser = target;
+      toast(`Now operating as ${target.name} (${target.role}) on ${target.orgName}`);
+      renderRoleUI(); render();
+    };
+    window.requireAuth = (fn) => {
+      if (!AuthService.state.currentUser) { toast('🔐 Please Login or Sign Up first to access MailMind Live Queue.'); openAuth('login'); return; }
+      if (typeof fn === 'function') fn();
+    };
+    window.enterWorkspace = () => {
+      if (!AuthService.state.currentUser) {
+        document.getElementById('authGateCard')?.scrollIntoView({ behavior: 'smooth' });
+        openAuth('login');
+        return;
+      }
+      document.getElementById('sec-live-queue')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    window.logoutAuth = () => {
+      AuthService.state.currentUser = null;
+      syncAuthGate(false);
+      document.getElementById('sec-hero')?.scrollIntoView({ behavior: 'smooth' });
+      toast('Signed out — Live Queue locked');
+    };
+    window.openAuth = (tab = 'login') => { setAuthTab(tab); document.getElementById('authModal').classList.add('open'); };
+    window.closeAuth = () => { document.getElementById('authModal').classList.remove('open'); document.getElementById('authErr').classList.remove('show'); };
+    window.setAuthTab = (t) => {
+      document.getElementById('tabLogin').classList.toggle('active', t === 'login');
+      document.getElementById('tabSignup').classList.toggle('active', t === 'signup');
+      document.getElementById('loginForm').style.display = t === 'login' ? 'block' : 'none';
+      document.getElementById('signupForm').style.display = t === 'signup' ? 'block' : 'none';
+      document.getElementById('authErr').classList.remove('show');
+    };
+    window.toggleOrgField = () => {
+      const r = document.getElementById('regRole').value;
+      document.getElementById('regOrgWrap').style.display = r === 'Company Admin' ? 'block' : 'none';
+      document.getElementById('regInvWrap').style.display = (r === 'Customer Support Agent' || r === 'Support Manager') ? 'block' : 'none';
+    };
+    function authError(msg) {
+      document.getElementById('authErrTxt').textContent = `⚠️ ${msg}`;
+      document.getElementById('authErr').classList.add('show');
+    }
+    window.demoLogin = (role) => {
+      const u = AuthService.state.users.find(x => x.role === role);
+      if (u) { AuthService.state.currentUser = u; closeAuth(); toast(`Logged in as ${u.name} (${u.role} • ${u.id})`); syncAuthGate(true); }
+    };
+    window.handleLogin = (e) => {
+      e.preventDefault();
+      document.getElementById('authErr').classList.remove('show');
+      const em = document.getElementById('logEmail').value.trim().toLowerCase();
+      const pw = document.getElementById('logPass').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { authError('Please enter a valid work email address.'); document.getElementById('logEmail').focus(); return; }
+      if (!pw) { authError('Password is required to sign in.'); document.getElementById('logPass').focus(); return; }
+      const existing = AuthService.state.users.find(x => x.email.toLowerCase() === em);
+      if (!existing) { authError('No account found for this email. Switch to Sign Up or use a Demo button.'); return; }
+      if (existing.pass !== pw) { authError('Incorrect password. (Demo accounts use password: 123456)'); document.getElementById('logPass').focus(); return; }
+      AuthService.state.currentUser = existing; closeAuth(); toast(`Welcome ${existing.name} (${existing.id})`); syncAuthGate(true);
+    };
+    window.handleSignup = (e) => {
+      e.preventDefault();
+      document.getElementById('authErr').classList.remove('show');
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const role = document.getElementById('regRole').value;
+      const orgInput = document.getElementById('regOrg').value.trim();
+      const invCode = document.getElementById('regInv').value.trim().toUpperCase();
+      if (name.length < 2) { authError('Please enter your full name (at least 2 characters).'); document.getElementById('regName').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { authError('Please enter a valid work email address.'); document.getElementById('regEmail').focus(); return; }
+      if (pass.length < 6) { authError('Password must be at least 6 characters long.'); document.getElementById('regPass').focus(); return; }
+      if (role === 'Company Admin' && !orgInput) { authError('Organization / Company Name is required for Company Admin.'); document.getElementById('regOrg').focus(); return; }
+      if (invCode && !AuthService.state.invites.some(i => i.code === invCode)) { authError(`Invite code "${invCode}" is invalid or expired. Leave blank or use e.g. INV-4821.`); document.getElementById('regInv').focus(); return; }
+      if (AuthService.state.users.some(x => x.email.toLowerCase() === email.toLowerCase())) { authError('An account with this email already exists. Please Login instead.'); return; }
+
+      const uid = AuthService.genId('USR');
+      let orgId = 'ORG-8810', orgName = 'Acme Support Corp';
+      if (role === 'Company Admin') { orgId = AuthService.genId('ORG'); orgName = orgInput; }
+      else if (role === 'Individual User') { orgId = `SOLO-${uid.slice(4)}`; orgName = 'Personal Solo Workspace'; }
+      else if (invCode) {
+        const inv = AuthService.state.invites.find(i => i.code === invCode);
+        if (inv) inv.status = 'Active';
+      }
+      const newUser = { id: uid, name, email, pass, role, orgId, orgName };
+      AuthService.state.users.push(newUser);
+      AuthService.state.currentUser = newUser;
+      closeAuth();
+      toast(`Registered! Your Unique ID: ${uid}`);
+      syncAuthGate(true);
+      switchTool('org');
+    };
+    window.inviteEmployee = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('invName').value.trim();
+      const email = document.getElementById('invEmail').value.trim();
+      const role = document.getElementById('invRole').value;
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Enter valid employee name and email.'); return; }
+      const code = AuthService.genId('INV');
+      AuthService.state.invites.unshift({ code, name, email, role, status: 'Invited' });
+      e.target.reset();
+      toast(`Invite generated: ${code} for ${name}`);
+      renderRoleUI();
+    };
+    window.acceptInvite = (code) => {
+      const inv = AuthService.state.invites.find(x => x.code === code);
+      if (inv) {
+        inv.status = 'Active';
+        const uid = AuthService.genId('USR');
+        AuthService.state.users.push({ id: uid, name: inv.name, email: inv.email, pass: '123456', role: inv.role, orgId: AuthService.state.currentUser.orgId, orgName: AuthService.state.currentUser.orgName });
+        toast(`${inv.name} joined workspace (${uid})`);
+        renderRoleUI();
+      }
+    };
+    function renderRoleUI() {
+      const u = AuthService.state.currentUser;
+      if (!u) return;
+      const perms = {
+        'Company Admin': 'Full Access: Create Org, Invite Employees, Assign Tickets, Triage & Resolve',
+        'Support Manager': 'Manager Access: Monitor Agent Workload, Assign Tickets, Track SLAs',
+        'Customer Support Agent': 'Agent Access: Handle Inbound Emails, Edit AI Replies, Update Kanban',
+        'Individual User': 'Solo Workspace: Personal Email Triage, Action Board & AI Drafts'
+      };
+      const rb = document.getElementById('roleBar');
+      const orgUsers = AuthService.state.users.filter(x => x.orgId === u.orgId);
+      if (rb) {
+        rb.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;">
+            <span class="badge b-cat" style="background:var(--ink);color:#fff;">${u.role}</span>
+            <strong>${u.name}</strong>
+            <span class="badge sla-ok">ID: ${u.id}</span>
+            <span class="badge b-cat">${u.orgName} (${u.orgId}) • ${orgUsers.length} members</span>
+            <span style="color:var(--muted);font-size:12px;">• ${perms[u.role]}</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select class="input" style="width:auto;padding:5px 10px;font-size:12px;" onchange="switchTeamMember(this.value)" title="Switch between people sharing this email set">
+              ${orgUsers.map(m => `<option value="${m.id}" ${m.id===u.id?'selected':''}>Operate as: ${m.name} (${m.role})</option>`).join('')}
+            </select>
+            <button class="btn-pill btn-cyan" style="padding:6px 13px;font-size:12px;" onclick="switchTool('org')">👥 + Add People</button>
+            <button class="btn-pill btn-dark" style="padding:6px 13px;font-size:12px;" onclick="openAuth('login')">🔐 Auth</button>
+            <button class="btn-pill btn-light" style="padding:6px 13px;font-size:12px;color:#B91C1C;" onclick="logoutAuth()">🚪 Logout</button>
+          </div>
+        `;
+      }
+      const op = document.getElementById('orgPanelContent');
+      if (op) {
+        const isAdmin = u.role === 'Company Admin';
+        const isManager = u.role === 'Support Manager' || isAdmin;
+        const isSolo = u.role === 'Individual User';
+        const sharedCount = orgTickets().length;
+        const agentNames = orgUsers.filter(x => x.role === 'Customer Support Agent' || x.role === 'Support Manager').map(x => x.name);
+        op.innerHTML = `
+          <div class="grid-2">
+            <div>
+              <h3 style="margin-bottom:10px;">Active Profile &amp; Shared Queue (${sharedCount} Emails)</h3>
+              <div style="padding:14px;border-radius:14px;background:#FAF4ED;border:1px solid var(--border);font-size:13px;margin-bottom:14px;">
+                <div><b>User Name:</b> ${u.name}</div>
+                <div><b>Unique User ID:</b> <code>${u.id}</code></div>
+                <div><b>Role:</b> ${u.role}</div>
+                <div><b>Workspace / Org:</b> ${u.orgName} (<code>${u.orgId}</code>)</div>
+                <div style="margin-top:6px;color:var(--cyan);"><b>Permissions:</b> ${perms[u.role]}</div>
+              </div>
+              <h4 style="margin-bottom:8px;">👥 People Sharing This Email Set (${orgUsers.length})</h4>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Click <b>Operate as</b> on any person below to test performing actions on the same ${sharedCount} emails belonging to <b>${u.orgName}</b>.</p>
+              <div style="display:grid;gap:6px;margin-bottom:14px;">
+                ${orgUsers.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:${m.id===u.id?'#E0F2FE':'#fff'};border:1px solid var(--border);font-size:12.5px;"><div><b>${m.name}</b> <small style="color:var(--muted);">(${m.id})</small><br><span style="font-size:11.5px;color:var(--muted);">${m.role} • ${m.email}</span></div>${m.id===u.id?'<span class="badge sla-ok">Active Now</span>':`<button class="btn-pill btn-dark" style="padding:5px 11px;font-size:11.5px;" onclick="switchTeamMember('${m.id}')">Operate as ${m.name.split(' ')[0]}</button>`}</div>`).join('')}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-pill btn-dark" onclick="openAuth('signup')">+ Register New User / Org</button>
+                <button class="btn-pill btn-light" onclick="openAuth('login')">Switch Account</button>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin-bottom:10px;">➕ Add People to Same Email Workspace</h3>
+              <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Everyone added here shares the exact same set of emails in <b>${u.orgName} (${u.orgId})</b> and can triage, reply, assign, and move tickets.</p>
+              <form onsubmit="addPersonToOrg(event)" style="padding:14px;border-radius:14px;background:#FAF6F1;border:1px solid var(--border);margin-bottom:14px;">
+                <div class="grid-2" style="gap:8px;">
+                  <div class="field"><label>Person Name *</label><input class="input" id="addPName" placeholder="e.g., Rohan Verma" required /></div>
+                  <div class="field"><label>Email *</label><input class="input" id="addPEmail" type="email" placeholder="rohan@acme.com" required /></div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:flex-end;">
+                  <div class="field" style="flex:1;margin:0;"><label>Role</label><select class="input" id="addPRole"><option>Customer Support Agent</option><option>Support Manager</option><option>Company Admin</option></select></div>
+                  <button class="btn-pill btn-cyan" type="submit">Add to Shared Queue</button>
+                </div>
+              </form>
+              ${isAdmin ? `
+                <h4 style="margin-bottom:8px;">Invite Codes (Optional Registration)</h4>
+                <form onsubmit="inviteEmployee(event)" style="margin-bottom:10px;">
+                  <div class="grid-2" style="gap:8px;">
+                    <div class="field"><label>Employee Name</label><input class="input" id="invName" placeholder="e.g., Neha Verma" required /></div>
+                    <div class="field"><label>Employee Email</label><input class="input" id="invEmail" type="email" placeholder="neha@acme.com" required /></div>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:flex-end;">
+                    <div class="field" style="flex:1;margin:0;"><label>Role</label><select class="input" id="invRole"><option>Customer Support Agent</option><option>Support Manager</option></select></div>
+                    <button class="btn-pill btn-dark" type="submit">Send Invite</button>
+                  </div>
+                </form>
+                <div style="display:grid;gap:6px;">
+                  ${AuthService.state.invites.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:12.5px;"><span><b>${i.name}</b> (${i.role}) • <code>${i.code}</code></span>${i.status==='Invited'?`<button class="btn-pill btn-light" style="padding:4px 10px;font-size:11px;" onclick="acceptInvite('${i.code}')">Simulate Accept</button>`:`<span class="badge sla-ok">Active</span>`}</div>`).join('')}
+                </div>
+              ` : isManager ? `
+                <div style="padding:12px;border-radius:12px;background:#FEF3C7;font-size:12.5px;">Active agents/managers in ${u.orgName}: <b>${agentNames.join(', ') || 'None yet'}</b>. Open any ticket to assign an agent and monitor SLAs.</div>
+              ` : isSolo ? `
+                <div style="padding:12px;border-radius:12px;background:#E0F2FE;font-size:12.5px;">Solo mode active — adding a teammate above lets multiple people collaborate on this same email queue!</div>
+              ` : `
+                <div style="padding:12px;border-radius:12px;background:#E0F2FE;font-size:12.5px;">You can operate on all shared emails in ${u.orgName} or switch teammates above to test collaborative actions.</div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+    }
+    function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); }
+    function showError(msg) {
+      const eb = document.getElementById('errorBanner'), et = document.getElementById('errorText');
+      if (eb && et) { et.textContent = `⚠️ ${msg}`; eb.classList.add('show'); }
+      toast(`⚠️ ${msg}`);
+    }
+    function clearError() { document.getElementById('errorBanner')?.classList.remove('show'); }
+    window.addEventListener('error', (ev) => { showError(`Recovered from runtime error: ${ev.message}`); });
+    const HIST_KEY_V1 = 'mailmind_completed_history_v1';
+    function loadCompletedHistoryV1() {
+      try { return JSON.parse(localStorage.getItem(HIST_KEY_V1) || '[]'); } catch { return []; }
+    }
+    st.completedHistory = loadCompletedHistoryV1();
+    function saveCompletedHistoryV1(t) {
+      const u = AuthService.state.currentUser || { name: 'Auto Filter', role: 'System', id: 'SYS', orgName: 'MailMind' };
+      const rec = {
+        ticketId: t.id, orgId: t.orgId, orgName: u.orgName || t.orgId,
+        senderName: t.senderName, senderEmail: t.senderEmail, subject: t.subject,
+        category: t.category, urgency: t.urgency, orderId: t.orderId, amount: t.amount,
+        emails: t.emails, sentReply: t.draftReply,
+        resolvedBy: `${u.name} (${u.role} • ${u.id})`,
+        completedAt: new Date().toLocaleString()
+      };
+      st.completedHistory = [rec, ...st.completedHistory.filter(h => !(h.ticketId === t.id && h.orgId === t.orgId))];
+      try { localStorage.setItem(HIST_KEY_V1, JSON.stringify(st.completedHistory.slice(0, 100))); } catch {}
+    }
+    function renderHistoryV1() {
+      const u = AuthService.state.currentUser;
+      const box = document.getElementById('historyListV1');
+      const items = u ? st.completedHistory.filter(h => h.orgId === u.orgId) : st.completedHistory;
+      const cnt = document.getElementById('histCount');
+      if (cnt) cnt.textContent = items.length;
+      if (!box) return;
+      box.innerHTML = items.length ? items.map((h, i) => `
+        <div style="padding:16px;border-radius:16px;background:#fff;border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <div><strong style="color:var(--cyan);">${h.ticketId}</strong> <span class="badge b-${h.urgency}">${h.urgency}</span> <span class="badge b-cat">${h.category}</span> <span class="badge sla-ok">✓ Completed</span></div>
+            <small style="color:var(--muted);">🕒 ${h.completedAt}</small>
+          </div>
+          <div style="font-weight:700;font-size:15px;margin-bottom:4px;">${h.subject}</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">From: <b>${h.senderName}</b> (${h.senderEmail}) • Order: <b>${h.orderId}</b> • Resolved by: <b>${h.resolvedBy}</b></div>
+          <div style="padding:9px 11px;border-radius:10px;background:#FAF6F1;font-size:12.5px;margin-bottom:8px;"><b>Customer Email:</b> ${(h.emails && h.emails[h.emails.length - 1]?.body) || ''}</div>
+          <div style="padding:9px 11px;border-radius:10px;background:#ECFDF5;font-size:12.5px;margin-bottom:10px;white-space:pre-line;"><b>Saved Reply Sent:</b>\n${h.sentReply || 'No reply text recorded.'}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pill btn-light" style="padding:6px 12px;font-size:12px;" onclick="reopenHistoryV1('${h.ticketId}')">♻️ Reopen to Queue</button>
+          </div>
+        </div>
+      `).join('') : `<div style="padding:26px;text-align:center;border-radius:16px;background:#fff;border:1px dashed var(--border);color:var(--muted);">No completed task emails saved yet for this workspace. Resolve a ticket via <b>Send &amp; Resolve</b> or drag to <b>Resolved</b> to save it here automatically.</div>`;
+    }
+    window.reopenHistoryV1 = (tid) => {
+      const t = orgTickets().find(x => x.id === tid);
+      if (t) { t.status = 'In Progress' === t.status ? 'New' : 'Draft Ready'; logTicketAction(t, 'Reopened from Completed History'); }
+      st.completedHistory = st.completedHistory.filter(h => !(h.ticketId === tid && h.orgId === AuthService.state.currentUser?.orgId));
+      try { localStorage.setItem(HIST_KEY_V1, JSON.stringify(st.completedHistory)); } catch {}
+      toast(`${tid} reopened to Draft Ready`); render();
+    };
+    window.exportHistoryV1 = () => {
+      const u = AuthService.state.currentUser;
+      const items = u ? st.completedHistory.filter(h => h.orgId === u.orgId) : st.completedHistory;
+      if (!items.length) { showError('No completed task history available to export.'); return; }
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mailmind-completed-history-${u?.orgId || 'all'}.json`; a.click();
+      toast('Exported completed email history (.JSON)');
+    };
+    window.clearHistoryV1 = () => {
+      const oid = AuthService.state.currentUser?.orgId;
+      st.completedHistory = oid ? st.completedHistory.filter(h => h.orgId !== oid) : [];
+      try { localStorage.setItem(HIST_KEY_V1, JSON.stringify(st.completedHistory)); } catch {}
+      renderHistoryV1(); toast('Cleared workspace completed history');
+    };
+
+    window.applyV1Filter = (fromDropdown = false) => {
+      const activePanel = document.querySelector('.tool-panel.active')?.id || '';
+      if (fromDropdown && activePanel && !['panel-dash', 'panel-triage', 'panel-board'].includes(activePanel)) {
+        switchTool('triage');
+      }
+      render();
+    };
+
+    window.resetFilters = () => {
+      document.getElementById('qSearch').value = '';
+      document.getElementById('qUrg').value = 'ALL';
+      document.getElementById('qCat').value = 'ALL';
+      render();
+    };
+    window.simulateErrorDemo = () => {
+      showError('Simulated Error Handled Safely: Malformed payload or API timeout caught without crashing the workspace.');
+    };
+
+    // Story Interactive Stage
+    const stories = [
+      {
+        title: 'All Your Support Emails. One Hub.',
+        desc: 'Paste raw emails, drop CSV/JSON batches, or load our sample dataset. MailMind extracts Order IDs, amounts, and intent automatically.',
+        cards: [
+          '<div class="float-mini-card"><span><b>Rohan Kulkarni</b> • #ORD-9921</span><span class="badge b-Critical">Critical</span></div>',
+          '<div class="float-mini-card" style="animation-delay:-1.5s"><span>Extracted: <b>₹2,499</b> • Refund Request</span><span class="badge b-cat">95% AI</span></div>'
+        ]
+      },
+      {
+        title: 'Merge Follow-Ups. Block Duplicates.',
+        desc: 'Repeated uploads are blocked via hash matching, while customer follow-ups merge into one unified thread and escalate urgency.',
+        cards: [
+          '<div class="float-mini-card"><span>Follow-up merged into <b>TKT-101</b></span><span class="badge b-High">Escalated</span></div>',
+          '<div class="float-mini-card" style="animation-delay:-1.5s"><span>Exact duplicate email suppressed</span><span class="badge sla-ok">0 Clutter</span></div>'
+        ]
+      },
+      {
+        title: 'Live SLAs & Editable AI Drafts.',
+        desc: 'Watch 1-second SLA countdowns tick across your 4-column Kanban board and send context-aware AI replies in one click.',
+        cards: [
+          '<div class="float-mini-card"><span><b>TKT-102</b> Checkout Error 500</span><span class="badge sla-breach">OVERDUE</span></div>',
+          '<div class="float-mini-card" style="animation-delay:-1.5s"><span>AI Reply Draft Ready to Review</span><span class="badge sla-ok">1-Click Send</span></div>'
+        ]
+      }
+    ];
+    window.setStory = (i, btn) => {
+      document.querySelectorAll('.story-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('storyTitle').textContent = stories[i].title;
+      document.getElementById('storyDesc').textContent = stories[i].desc;
+      document.getElementById('storyStage').innerHTML = stories[i].cards.join('');
+    };
+    setStory(0);
+
+    window.switchTool = (name) => {
+      document.querySelectorAll('.tool-pill').forEach(p => p.classList.toggle('active', p.dataset.tool === name));
+      document.querySelectorAll('.tool-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${name}`));
+    };
+    window.jumpToTool = (name, navBtn) => {
+      requireAuth(() => {
+        if (navBtn) { document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active')); navBtn.classList.add('active'); }
+        switchTool(name);
+        document.getElementById('sec-workspace').scrollIntoView({ behavior: 'smooth' });
+      });
+    };
+
+    function ingest(list) {
+      let c = 0, m = 0, d = 0;
+      const orgId = AuthService.state.currentUser ? AuthService.state.currentUser.orgId : 'ORG-8810';
+      list.forEach(raw => {
+        const email = (raw.senderEmail || 'user@mail.com').trim(), name = (raw.senderName || email.split('@')[0]).trim();
+        const subj = (raw.subject || '(No Subject)').trim(), body = (raw.body || '').trim(), ts = raw.timestamp || Date.now();
+        const h = `${orgId}|${MailMindApiService.hash(email, subj, body)}`;
+        if (st.hashes.has(h)) { st.dupes++; d++; return; }
+        st.hashes.add(h);
+        const ai = MailMindApiService.analyze({ senderName: name, senderEmail: email, subject: subj, body });
+        const hit = st.tickets.find(t => t.orgId === orgId && t.senderEmail.toLowerCase() === email.toLowerCase() && ((ai.orderId !== 'N/A' && t.orderId === ai.orderId) || t.category === ai.category));
+        if (hit) {
+          hit.emails.push({ senderName: name, senderEmail: email, subject: subj, body, timestamp: ts });
+          st.merged++; m++;
+          if (hit.urgency === 'Medium') hit.urgency = 'High'; else if (hit.urgency === 'High') hit.urgency = 'Critical';
+          hit.explainability += ' + Follow-up escalation'; hit.draftReply = MailMindApiService.draft(hit);
+          logTicketAction(hit, 'Merged follow-up email');
+          return;
+        }
+        const t = { id: `TKT-${101 + st.tickets.length}`, orgId, senderName: name, senderEmail: email, subject: subj, ...ai, status: ai.category === 'Spam' ? 'Resolved' : (ai.urgency === 'Critical' ? 'Draft Ready' : 'New'), createdAt: ts, slaDeadline: ts + ai.slaHours * 3600000, emails: [{ senderName: name, senderEmail: email, subject: subj, body, timestamp: ts }], draftReply: '', activity: [] };
+        t.draftReply = MailMindApiService.draft(t); logTicketAction(t, 'Ingested into shared org queue'); st.tickets.push(t);
+        if (t.status === 'Resolved') saveCompletedHistoryV1(t);
+        c++;
+      });
+      toast(`Processed: +${c} tickets, ${m} merged, ${d} duplicates blocked`);
+      render();
+    }
+
+    function sla(t) {
+      if (t.status === 'Resolved') return { txt: 'Resolved', cls: 'sla-ok', risk: false };
+      const diff = t.slaDeadline - Date.now(), abs = Math.abs(diff);
+      const h = String(Math.floor(abs / 3600000)).padStart(2, '0'), m = String(Math.floor((abs % 3600000) / 60000)).padStart(2, '0'), s = String(Math.floor((abs % 60000) / 1000)).padStart(2, '0');
+      if (diff <= 0) return { txt: `OVERDUE +${h}:${m}:${s}`, cls: 'sla-breach', risk: true };
+      if (diff < 7200000) return { txt: `Due ${h}:${m}:${s}`, cls: 'sla-warn', risk: true };
+      return { txt: `SLA ${h}:${m}:${s}`, cls: 'sla-ok', risk: false };
+    }
+
+    function filt() {
+      const q = document.getElementById('qSearch').value.toLowerCase(), u = document.getElementById('qUrg').value, c = document.getElementById('qCat').value;
+      return orgTickets().filter(t => (u === 'ALL' || t.urgency === u) && (c === 'ALL' || t.category === c) && (!q || `${t.id} ${t.subject} ${t.senderName} ${t.orderId}`.toLowerCase().includes(q)))
+        .sort((a, b) => st.rank[b.urgency] - st.rank[a.urgency]);
+    }
+
+    function render() {
+      const list = filt();
+      const orgAll = orgTickets();
+      const uVal = document.getElementById('qUrg')?.value || 'ALL';
+      const cVal = document.getElementById('qCat')?.value || 'ALL';
+      const qVal = (document.getElementById('qSearch')?.value || '').trim();
+      const filteredActive = uVal !== 'ALL' || cVal !== 'ALL' || !!qVal;
+      const fsEl = document.getElementById('filterStatV1'), rbEl = document.getElementById('resetFilterV1Btn');
+      if (fsEl) fsEl.textContent = filteredActive ? `${list.length} of ${orgAll.length} shown` : '';
+      if (rbEl) rbEl.style.display = filteredActive ? 'inline-flex' : 'none';
+
+      const urgent = orgAll.filter(t => (t.urgency === 'Critical' || t.urgency === 'High') && t.status !== 'Resolved').length;
+      const risk = orgAll.filter(t => sla(t).risk).length;
+
+      document.getElementById('heroLiveStat').textContent = `${orgAll.length} shared org tickets • ${risk} SLA alerts`;
+      document.getElementById('animCounter').textContent = `${orgAll.length} Unique Tickets`;
+      document.getElementById('stCrit').textContent = urgent;
+      document.getElementById('stMerged').textContent = st.merged;
+      document.getElementById('stDupes').textContent = st.dupes;
+      document.getElementById('stSla').textContent = risk;
+
+      document.getElementById('heroQueuePreview').innerHTML = list.length ? list.slice(0, 4).map(t => {
+        const s = sla(t);
+        return `<div onclick="openDrawer('${t.id}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:#FAF6F1;border:1px solid var(--border);cursor:pointer;"><div><strong style="font-size:12px;color:var(--cyan);">${t.id}</strong> <span class="badge b-${t.urgency}">${t.urgency}</span> <b style="font-size:13.5px;margin-left:4px;">${t.subject}</b> <span style="font-size:12px;color:var(--muted);">(${t.emails.length} msg${t.lastBy ? ` • ${t.lastBy}` : ''})</span></div><span class="badge ${s.cls}" data-sla="${t.id}">${s.txt}</span></div>`;
+      }).join('') : `<div style="padding:14px;border-radius:12px;background:#FAF6F1;border:1px dashed var(--border);text-align:center;font-size:13px;color:var(--muted);">No tickets match filter. <button class="btn-pill btn-light" style="padding:4px 10px;font-size:11px;margin-left:6px;" onclick="resetFilters()">Reset</button></div>`;
+
+      const cats = ['Refund Request', 'Bug Report', 'Delivery Complaint', 'General Inquiry', 'Spam'];
+      const mx = Math.max(1, ...cats.map(k => orgAll.filter(t => t.category === k).length));
+      document.getElementById('dashBars').innerHTML = cats.map(k => {
+        const n = orgAll.filter(t => t.category === k).length;
+        return `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:4px;"><span>${k}</span><span>${n}</span></div><div style="height:10px;background:#F1EAE1;border-radius:999px;"><div style="width:${(n/mx)*100}%;height:100%;background:linear-gradient(90deg,var(--ink),var(--cyan));border-radius:999px;"></div></div></div>`;
+      }).join('');
+
+      document.getElementById('dashUrgList').innerHTML = list.length ? list.slice(0, 6).map(t => {
+        const s = sla(t);
+        return `<div onclick="openDrawer('${t.id}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--border);margin-bottom:8px;cursor:pointer;"><span><b>${t.id}</b> <span class="badge b-${t.urgency}" style="margin:0 4px;">${t.urgency}</span> ${t.subject}</span><span class="badge ${s.cls}" data-sla="${t.id}">${s.txt}</span></div>`;
+      }).join('') : `<div style="padding:20px;text-align:center;border-radius:12px;background:#fff;border:1px dashed var(--border);font-size:13px;color:var(--muted);">No tickets match <b>${uVal}</b> / <b>${cVal}</b>. <button class="btn-pill btn-dark" style="padding:5px 12px;font-size:11.5px;margin-left:6px;" onclick="resetFilters()">Reset Filters</button></div>`;
+
+      document.getElementById('triageCards').innerHTML = list.length ? list.map(t => {
+        const s = sla(t);
+        return `<div onclick="openDrawer('${t.id}')" style="padding:16px;border-radius:16px;background:#fff;border:1px solid var(--border);cursor:pointer;"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div><strong style="color:var(--cyan);">${t.id}</strong> <span class="badge b-${t.urgency}">${t.urgency}</span> <span class="badge b-cat">${t.category} (${t.confidence}%)</span> <span class="badge b-cat">${t.sentiment}</span></div><span class="badge ${s.cls}" data-sla="${t.id}">${s.txt}</span></div><div style="font-weight:700;font-size:15px;margin-bottom:4px;">${t.subject}</div><div style="font-size:12.5px;color:var(--muted);">Order: <b>${t.orderId}</b> • Amount: <b>${t.amount}</b> • Why: ${t.explainability}</div></div>`;
+      }).join('') : `<div style="padding:26px;text-align:center;border-radius:16px;background:#fff;border:1px dashed var(--border);"><p style="color:var(--muted);margin-bottom:10px;">No tickets match your current search or filter.</p><button class="btn-pill btn-dark" onclick="resetFilters()">Reset Filters</button></div>`;
+
+      document.getElementById('kanbanBoard').innerHTML = st.cols.map((col, idx) => {
+        const items = list.filter(t => t.status === col);
+        return `<div class="k-col" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropC(event,'${col}')"><div class="k-head"><span>${col}</span><span class="badge b-cat">${items.length}</span></div>${items.map(t => {
+          const s = sla(t);
+          return `<div class="k-card" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="openDrawer('${t.id}')"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:700;color:var(--muted);">${t.id}</span><span class="badge b-${t.urgency}">${t.urgency}</span></div><div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${t.subject}</div><div style="display:flex;justify-content:space-between;align-items:center;" onclick="event.stopPropagation()"><span class="badge ${s.cls}" data-sla="${t.id}">${s.txt}</span><div>${idx>0?`<button class="btn-light" style="padding:2px 7px;border-radius:6px;cursor:pointer;" onclick="mvC('${t.id}','${st.cols[idx-1]}')">←</button>`:''}${idx<3?`<button class="btn-light" style="padding:2px 7px;border-radius:6px;cursor:pointer;" onclick="mvC('${t.id}','${st.cols[idx+1]}')">→</button>`:''}</div></div></div>`;
+        }).join('')}</div>`;
+      }).join('');
+      renderHistoryV1();
+    }
+
+    window.openDrawer = (id) => {
+      const t = orgTickets().find(x => x.id === id); if (!t) return;
+      const s = sla(t);
+      const cur = AuthService.state.currentUser;
+      const canAssign = cur.role === 'Company Admin' || cur.role === 'Support Manager';
+      const agents = ['Unassigned', ...AuthService.state.users.filter(x => x.orgId === cur.orgId).map(x => x.name)];
+      document.getElementById('drawerBody').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div><strong style="color:var(--cyan);">${t.id}</strong> <span class="badge b-${t.urgency}">${t.urgency}</span> <span class="badge ${s.cls}" data-sla="${t.id}">${s.txt}</span></div>
+          <button class="btn-pill btn-light" style="padding:6px 12px;" onclick="closeDrawer()">✕ Close</button>
+        </div>
+        <h2 style="margin-bottom:12px;">${t.subject}</h2>
+        <div style="padding:10px 12px;border-radius:12px;background:#FAF4ED;font-size:12.5px;margin-bottom:12px;"><b>Extracted:</b> Order ${t.orderId} • Amount ${t.amount} • ${t.explainability}</div>
+        <div class="field"><label>Assigned Support Agent ${canAssign ? '' : '(Manager/Admin only)'}</label>
+          <select class="input" ${canAssign ? '' : 'disabled'} onchange="assignTicket('${t.id}', this.value)">
+            ${agents.map(a => `<option ${(t.assignee||'Unassigned')===a?'selected':''}>${a}</option>`).join('')}
+          </select>
+        </div>
+        <h4 style="margin-bottom:8px;">Unified Email Thread (${t.emails.length})</h4>
+        ${t.emails.map(m => `<div style="padding:10px;border-radius:12px;background:#FAF6F1;border:1px solid var(--border);margin-bottom:8px;font-size:13px;"><b>${m.senderName}:</b> ${m.body}</div>`).join('')}
+        <div class="field" style="margin-top:12px;"><label>Editable AI Reply Draft</label><textarea class="input" id="dReply" rows="5">${t.draftReply}</textarea></div>
+        <div style="display:flex;gap:8px;margin-bottom:16px;"><button class="btn-pill btn-cyan" onclick="saveD('${t.id}','Draft Ready')">Save Draft</button><button class="btn-pill btn-dark" onclick="saveD('${t.id}','Resolved')">Send &amp; Resolve</button></div>
+        <h4 style="margin-bottom:6px;">Collaborator Activity Log</h4>
+        <div style="display:grid;gap:5px;">
+          ${(t.activity || []).slice(0, 6).map(a => `<div style="font-size:12px;padding:7px 10px;border-radius:10px;background:#FAF4ED;border:1px solid var(--border);"><b>${a.by}</b> <span style="color:var(--muted);">(${a.role})</span> — ${a.action} <span style="float:right;color:var(--muted);">${a.at}</span></div>`).join('')}
+        </div>
+      `;
+      document.getElementById('drawerBg').classList.add('open');
+    };
+    window.closeDrawer = () => document.getElementById('drawerBg').classList.remove('open');
+    window.saveD = (id, col) => {
+      const t = orgTickets().find(x => x.id === id);
+      const replyEl = document.getElementById('dReply');
+      if (!t || !replyEl) return;
+      if (col === 'Resolved' && !replyEl.value.trim()) {
+        showError('Reply draft cannot be empty before sending & resolving.');
+        replyEl.focus();
+        return;
+      }
+      clearError();
+      t.draftReply = replyEl.value;
+      t.status = col;
+      logTicketAction(t, col === 'Resolved' ? 'Sent reply & marked Resolved' : 'Edited & saved Draft Ready');
+      if (col === 'Resolved') saveCompletedHistoryV1(t);
+      toast(`${id} → ${col} (by ${AuthService.state.currentUser.name})`);
+      closeDrawer();
+      render();
+    };
+    window.mvC = (id, col) => { const t = orgTickets().find(x => x.id === id); if (t) { t.status = col; logTicketAction(t, `Moved to ${col}`); if (col === 'Resolved') saveCompletedHistoryV1(t); render(); } };
+    window.dropC = (e, col) => { e.preventDefault(); e.currentTarget.classList.remove('over'); mvC(e.dataTransfer.getData('text/plain'), col); };
+    window.loadSample = () => ingest(MailMindApiService.samples());
+    window.fillFollowup = () => {
+      document.getElementById('inName').value = 'Rohan Kulkarni';
+      document.getElementById('inEmail').value = 'rohan.k@gmail.com';
+      document.getElementById('inSubj').value = 'Urgent 3rd follow-up #ORD-9921';
+      document.getElementById('inBody').value = 'Still waiting for my ₹2,499 refund on #ORD-9921!';
+    };
+
+    document.getElementById('pasteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      clearError();
+      const name = document.getElementById('inName').value.trim();
+      const email = document.getElementById('inEmail').value.trim();
+      const subj = document.getElementById('inSubj').value.trim();
+      const body = document.getElementById('inBody').value.trim();
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById('errEmail').classList.toggle('show', !emailOk);
+      document.getElementById('errSubj').classList.toggle('show', !subj);
+      document.getElementById('errBody').classList.toggle('show', body.length < 10);
+      if (!emailOk || !subj || body.length < 10) {
+        showError('Please fix the highlighted email fields before submitting.');
+        return;
+      }
+      ingest([{ senderName: name || email.split('@')[0], senderEmail: email, subject: subj, body }]);
+      e.target.reset(); switchTool('triage');
+    });
+    document.getElementById('fileUp').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      clearError();
+      if (!/\.(csv|json|eml|txt)$/i.test(f.name)) {
+        showError(`Unsupported file "${f.name}". Please upload .CSV, .JSON, .EML, or .TXT.`);
+        e.target.value = '';
+        return;
+      }
+      if (f.size > 5 * 1024 * 1024) {
+        showError('File exceeds 5MB limit. Please upload a smaller batch.');
+        e.target.value = '';
+        return;
+      }
+      const r = new FileReader();
+      r.onerror = () => showError('Could not read file from disk.');
+      r.onload = () => {
+        try {
+          if (!String(r.result || '').trim()) throw new Error('Uploaded file is empty.');
+          if (f.name.toLowerCase().endsWith('.json')) {
+            const j = JSON.parse(r.result);
+            const arr = Array.isArray(j) ? j : [j];
+            if (!arr.length) throw new Error('JSON array has no emails.');
+            ingest(arr);
+          } else if (f.name.toLowerCase().endsWith('.csv')) {
+            const lines = r.result.split(/\r?\n/).filter(Boolean);
+            if (lines.length < 2) throw new Error('CSV must include a header row and at least 1 email row.');
+            const heads = lines[0].split(',').map(x => x.trim().toLowerCase()), out = [];
+            for (let i = 1; i < lines.length; i++) {
+              const v = lines[i].split(','), row = {};
+              heads.forEach((h, idx) => row[h] = (v[idx] || '').replace(/^"|"$/g, '').trim());
+              out.push({ senderName: row.sendername || row.sender || 'Customer', senderEmail: row.senderemail || row.email || 'user@mail.com', subject: row.subject || 'CSV Import', body: row.body || row.message || '' });
+            }
+            ingest(out);
+          } else {
+            ingest([{ senderName: 'EML Import', senderEmail: (r.result.match(/From:.*?([\w.-]+@[\w.-]+)/i) || [])[1] || 'eml@mail.com', subject: (r.result.match(/Subject:\s*(.+)/i) || [])[1] || f.name, body: r.result.slice(0, 600) }]);
+          }
+          switchTool('triage');
+        } catch (err) {
+          showError(`File Parse Error (${f.name}): ${err.message}`);
+        }
+        e.target.value = '';
+      };
+      r.readAsText(f);
+    });
+    document.getElementById('qSearch').addEventListener('input', () => applyV1Filter(false));
+    ['qUrg', 'qCat'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener('change', () => applyV1Filter(true)); el.addEventListener('input', () => applyV1Filter(true)); }
+    });
+
+    setInterval(() => {
+      document.querySelectorAll('[data-sla]').forEach(el => {
+        const t = st.tickets.find(x => x.id === el.dataset.sla); if (!t) return;
+        const s = sla(t); el.textContent = s.txt; el.className = `badge ${s.cls}`;
+      });
+    }, 1000);
+
+    // Scroll Reveal & Hero 3D Tilt Flatten
+    const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+    window.addEventListener('scroll', () => {
+      const frame = document.getElementById('heroFrame');
+      if (frame) frame.classList.toggle('flat', window.scrollY > 90);
+    });
+
+    // AI Help Bot
+    const botMsgs = [{ role: 'ai', text: 'Hi! Ask me about live tickets, overdue SLAs, duplicate suppression, or thread merging.' }];
+    function drawBot() {
+      const h = botMsgs.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
+      ['inlineBotMsgs', 'floatBotMsgs'].forEach(id => { const el = document.getElementById(id); if (el) { el.innerHTML = h; el.scrollTop = el.scrollHeight; } });
+    }
+    window.toggleFloatBot = () => { document.getElementById('floatBot').classList.toggle('open'); drawBot(); };
+    window.askBot = (q) => {
+      const ql = q.toLowerCase(), over = st.tickets.filter(t => sla(t).txt.startsWith('OVERDUE'));
+      let ans = 'Try: "Summarize live queue", "Which tickets are overdue?", "Duplicate check", or "Thread merge".';
+      if (/(queue|overdue|sla)/.test(ql)) ans = `Queue: ${st.tickets.length} tickets • ${over.length} overdue (${over.map(x=>x.id).join(', ')||'None'}) • ${st.merged} merged • ${st.dupes} duplicates blocked.`;
+      else if (/(duplicate)/.test(ql)) ans = `Exact duplicates are hashed and blocked (${st.dupes} blocked).`;
+      else if (/(merge|thread)/.test(ql)) ans = `Follow-ups from the same sender merge into one thread and escalate urgency.`;
+      botMsgs.push({ role: 'user', text: q }, { role: 'ai', text: ans }); drawBot();
+    };
+    window.sendBot = (src) => { const el = document.getElementById(src === 'inline' ? 'inlineBotIn' : 'floatBotIn'); if (!el.value.trim()) return; askBot(el.value.trim()); el.value = ''; };
+
+    window.assignTicket = (id, name) => { const t = orgTickets().find(x => x.id === id); if (t) { t.assignee = name; logTicketAction(t, `Assigned to ${name}`); toast(`${id} assigned to ${name}`); render(); } };
+    drawBot();
+    syncAuthGate(false);
+
+    // FIRST BACKGROUND ANIMATION: Procedural Flowing Silk Ribbons Video (Lighter Warm Brown)
+    (function initSilkVideoBg() {
+      const canvas = document.getElementById('bgVideoCanvas');
+      const video = document.getElementById('bgVideo');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let t = 0;
+
+      function drawFrame() {
+        t += 0.008;
+        const w = canvas.width, h = canvas.height;
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#EFE2D2');
+        grad.addColorStop(0.52, '#DEC8AE');
+        grad.addColorStop(1, '#CCA985');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        const ribbons = [
+          { color: 'rgba(244, 218, 192, 0.34)', amp: 55, yBase: h * 0.32, speed: 1.0 },
+          { color: 'rgba(14, 116, 144, 0.16)', amp: 70, yBase: h * 0.56, speed: 1.3 },
+          { color: 'rgba(130, 86, 52, 0.28)', amp: 48, yBase: h * 0.74, speed: 0.8 }
+        ];
+        ribbons.forEach((r, idx) => {
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 24) {
+            const y = r.yBase + Math.sin(x * 0.0045 + t * r.speed + idx) * r.amp + Math.cos(x * 0.002 - t) * 28;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fillStyle = r.color;
+          ctx.fill();
+        });
+        requestAnimationFrame(drawFrame);
+      }
+      drawFrame();
+
+      if (canvas.captureStream && video) {
+        video.srcObject = canvas.captureStream(30);
+        video.play().catch(() => {});
+      } else {
+        canvas.style.display = 'block';
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+      }
+    })();
+  </script>
+</body>
+</html>

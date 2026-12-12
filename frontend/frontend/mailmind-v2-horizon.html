@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailMind Horizon — Sunlit Porcelain SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E5D3BE;
+      --almond: #D8BF9F;
+      --glass: rgba(255, 250, 244, 0.88);
+      --navy: #261810;
+      --cyan: #0E7490;
+      --cyan-dark: #0E7490;
+      --text: #261810;
+      --muted: #695344;
+      --border: rgba(58, 36, 20, 0.13);
+      --shadow: 0 20px 48px rgba(48, 28, 14, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 400;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; letter-spacing: -0.02em; }
+
+    /* First Live Video Background Layer (Lighter Warm Tan-Brown Sunlit Bokeh Orbs) */
+    .sky-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: linear-gradient(150deg, #EFE2D2 0%, #DEC8AE 55%, #CCA985 100%);
+    }
+    #bokehCanvas { display: none; }
+    #bokehVideo { width: 100%; height: 100%; object-fit: cover; opacity: 0.90; }
+    .inline-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 38px; height: 38px; border-radius: 12px; vertical-align: middle; margin: 0 3px;
+      font-size: 18px; box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+      animation: bob2 3s ease-in-out infinite alternate;
+    }
+    .ib-yellow { background: #FACC15; color: #111827; }
+    .ib-violet { background: #EDE9FE; color: #6D28D9; animation-delay: -1.4s; }
+    @keyframes bob2 { 0% { transform: translateY(0) rotate(-3deg); } 100% { transform: translateY(-5px) rotate(4deg); } }
+    .faq-row { background: #fff; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px; overflow: hidden; }
+    .faq-row button { width: 100%; border: none; background: transparent; padding: 13px 16px; display: flex; justify-content: space-between; font-family: inherit; font-weight: 700; font-size: 13.5px; color: var(--navy); cursor: pointer; text-align: left; }
+    .faq-row div { display: none; padding: 0 16px 13px; font-size: 12.5px; color: var(--muted); }
+    .faq-row.open div { display: block; }
+    .v2-footer { margin-top: 28px; background: #141926; color: #fff; border-radius: 24px; padding: 30px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+
+    /* Hover-Pop-Up Side Navigation (No Top Navbar) */
+    .v2-side-zone { position: fixed; left: 0; top: 0; bottom: 0; width: 22px; z-index: 95; }
+    .v2-handle {
+      position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 96;
+      padding: 10px 16px 10px 12px; border-radius: 0 999px 999px 0;
+      background: rgba(255, 251, 246, 0.92); backdrop-filter: blur(18px);
+      border: 1px solid rgba(58,36,20,0.14); border-left: none; box-shadow: 4px 10px 26px rgba(48,28,14,0.14);
+      display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .v2-handle span { writing-mode: horizontal-tb; transform: none; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--navy); }
+    .v2-side-drawer {
+      position: fixed; left: 14px; top: 50%; transform: translate3d(-115%, -50%, 0);
+      width: 245px; z-index: 98;
+      background: rgba(255, 252, 248, 0.93); backdrop-filter: blur(26px);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 24px;
+      padding: 18px 14px; box-shadow: 0 26px 60px rgba(15,23,42,0.18);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      opacity: 0; pointer-events: none;
+    }
+    .v2-side-wrap:hover .v2-side-drawer,
+    .v2-side-wrap.open .v2-side-drawer { transform: translate3d(0, -50%, 0); opacity: 1; pointer-events: auto; }
+    .v2-side-wrap:hover .v2-handle,
+    .v2-side-wrap.open .v2-handle { opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(-10px); }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 17px; color: var(--navy); padding: 4px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--navy), var(--cyan)); box-shadow: 0 0 0 4px rgba(6,182,212,0.18); }
+
+    .nav-pills { display: flex; flex-direction: column; gap: 5px; }
+    .pill-btn {
+      border: none; background: transparent; padding: 10px 13px; border-radius: 12px; text-align: left;
+      font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .pill-btn:hover { color: var(--navy); background: rgba(15,23,42,0.06); transform: translateX(3px); }
+    .pill-btn.active { background: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,0.2); }
+
+    /* Full 100dvh Web-Name Hero */
+    .v2-hero-full {
+      min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px 16px; position: relative;
+    }
+    .v2-hero-title {
+      font-size: clamp(50px, 9vw, 118px); line-height: 0.96; color: var(--navy); margin-bottom: 18px; font-weight: 600;
+    }
+    .v2-hero-grad {
+      background: linear-gradient(135deg, #2D1E16 10%, #7C583F 50%, #0E7490 95%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .v2-err-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; border-radius: 14px; margin-bottom: 16px;
+      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 13px;
+    }
+    .v2-err-bar.show { display: flex; }
+
+    .container { position: relative; z-index: 2; width: min(1220px, calc(100% - 28px)); margin: 0 auto 90px; }
+
+    .btn {
+      padding: 9px 15px; border-radius: 12px; border: 1px solid var(--border);
+      background: #fff; color: var(--navy); font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-navy { background: var(--navy); color: #fff; border: none; }
+    .btn-cyan { background: linear-gradient(135deg, var(--cyan), var(--cyan-dark)); color: #fff; border: none; }
+
+    .view { display: none; animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    .view.active { display: block; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .glass {
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 22px;
+      padding: 22px; box-shadow: var(--shadow);
+    }
+    .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .b3 { grid-column: span 3; } .b5 { grid-column: span 5; } .b7 { grid-column: span 7; } .b6 { grid-column: span 6; } .b12 { grid-column: span 12; }
+
+    .stat { font-size: 34px; font-weight: 800; color: var(--navy); font-family: 'Outfit', sans-serif; margin: 4px 0; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .t-Critical { background: #FFE4E6; color: #BE123C; }
+    .t-High { background: #FFEDD5; color: #C2410C; }
+    .t-Medium { background: #E0F2FE; color: #0369A1; }
+    .t-Low { background: #D1FAE5; color: #047857; }
+    .t-cat { background: rgba(15,23,42,0.07); color: var(--navy); }
+    .sla-ok { background: #DCFCE7; color: #166534; }
+    .sla-warn { background: #FEF3C7; color: #B45309; }
+    .sla-breach { background: #FFE4E6; color: #BE123C; }
+
+    .input { width: 100%; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--border); background: #fff; font-family: inherit; font-size: 13.5px; outline: none; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+
+    .kanban { display: grid; grid-template-columns: repeat(4, minmax(230px, 1fr)); gap: 14px; overflow-x: auto; }
+    .lane { background: rgba(242,229,215,0.62); border-radius: 18px; padding: 14px; min-height: 430px; border: 1px solid rgba(255,255,255,0.85); }
+    .lane.over { background: rgba(207,250,254,0.7); }
+    .lane-head { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; color: var(--navy); padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .kcard { background: #FFFDF9; border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; cursor: grab; }
+
+    .drawer-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.35); backdrop-filter: blur(4px); z-index: 90; display: none; justify-content: flex-end; }
+    .drawer-bg.open { display: flex; }
+    .drawer { width: min(620px, 100vw); height: 100vh; overflow-y: auto; background: #FFFDF9; padding: 26px; box-shadow: -20px 0 60px rgba(15,23,42,0.18); }
+
+    .bot-fab { position: fixed; right: 24px; bottom: 24px; z-index: 70; padding: 12px 18px; border-radius: 999px; border: none; background: linear-gradient(135deg, var(--navy), var(--cyan)); color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 12px 30px rgba(15,23,42,0.25); }
+    .bot-drawer { position: fixed; right: 24px; bottom: 80px; width: min(380px, calc(100vw - 32px)); height: 470px; z-index: 75; background: rgba(255,253,250,0.97); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 24px 56px rgba(15,23,42,0.2); display: none; flex-direction: column; overflow: hidden; }
+    .bot-drawer.open { display: flex; }
+    .msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; white-space: pre-line; }
+    .msg.ai { align-self: flex-start; background: #F4EAE0; }
+    .msg.user { align-self: flex-end; background: var(--navy); color: #fff; }
+    .chip { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 13px; font-weight: 600; display: none; z-index: 120; }
+    .toast.show { display: block; }
+
+    .v2-role-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(255, 250, 244, 0.9); backdrop-filter: blur(16px); border: 1px solid var(--border);
+      border-radius: 18px; padding: 11px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(38,24,16,0.45); backdrop-filter: blur(6px);
+      z-index: 110; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: min(530px, 100%); max-height: 90vh; overflow-y: auto;
+      background: #FFFDF9; border-radius: 22px; padding: 24px;
+      border: 1px solid var(--border); box-shadow: 0 28px 64px rgba(38,24,16,0.28);
+    }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; background: #F5EBE0; padding: 4px; border-radius: 12px; }
+    .auth-tab { flex: 1; padding: 8px; border: none; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer; background: transparent; color: var(--muted); }
+    .auth-tab.active { background: var(--navy); color: #fff; }
+    .role-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #E0F2FE; color: #0E7490; }
+
+    @media (min-width: 1440px) { .container { width: min(1260px, calc(100% - 48px)); } }
+    @media (max-width: 1024px) {
+      .b3, .b5, .b7, .b6 { grid-column: span 12; }
+      .kanban { grid-template-columns: repeat(2, minmax(230px, 1fr)); }
+    }
+    @media (max-width: 767px) {
+      .container { width: calc(100% - 20px); }
+      .kanban { grid-template-columns: 1fr; }
+      .v2-handle { top: auto; bottom: 24px; left: 14px; transform: none; flex-direction: row; padding: 10px 14px; }
+      .v2-handle span { writing-mode: horizontal-tb; transform: none; }
+      .v2-side-drawer { top: auto; bottom: 20px; left: 10px; transform: translate3d(-115%, 0, 0); width: calc(100vw - 20px); max-width: 300px; }
+      .v2-side-wrap:hover .v2-side-drawer, .v2-side-wrap.open .v2-side-drawer { transform: translate3d(0, 0, 0); }
+      .bot-fab { right: 14px; bottom: 24px; padding: 11px 15px; }
+      .bot-drawer { right: 10px; bottom: 76px; width: calc(100vw - 20px); height: 70dvh; }
+      .drawer { width: 100vw; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky-bg">
+    <canvas id="bokehCanvas" width="960" height="540"></canvas>
+    <video id="bokehVideo" autoplay muted loop playsinline></video>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Hover-Pop-Up Side Navigation -->
+  <div class="v2-side-wrap" id="v2SideWrap">
+    <div class="v2-side-zone"></div>
+    <div class="v2-handle" onclick="document.getElementById('v2SideWrap').classList.toggle('open')">
+      <div class="brand-dot"></div>
+      <span>MENU</span>
+    </div>
+    <aside class="v2-side-drawer">
+      <div class="brand"><div class="brand-dot"></div><span>MailMind Horizon</span></div>
+      <nav class="nav-pills" id="v2Nav">
+        <button class="pill-btn" onclick="document.getElementById('v2Hero').scrollIntoView({behavior:'smooth'})">✨ Home Title</button>
+        <button class="pill-btn active" data-v="dash">📊 Dashboard</button>
+        <button class="pill-btn" data-v="inbox">📥 Inbox &amp; Upload</button>
+        <button class="pill-btn" data-v="triage">🧠 AI Triage</button>
+        <button class="pill-btn" data-v="board">🗂️ Action Board</button>
+        <button class="pill-btn" data-v="org" id="v2OrgTab">🏢 Org &amp; Access</button>
+        <button class="pill-btn" data-v="history">📜 History (<span id="v2HistCnt">0</span>)</button>
+        <button class="pill-btn" data-v="help">❓ FAQ &amp; AI Bot</button>
+      </nav>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:8px;">
+        <button class="btn" onclick="openV2Auth('login')">🔐 Login / Sign Up</button>
+        <button class="btn btn-cyan" onclick="requireV2Auth(() => loadV2Sample())">⚡ Load Sample Inbox</button>
+        <button class="btn btn-navy" onclick="requireV2Auth(() => toggleV2Bot())">🤖 AI Help Bot</button>
+        <button class="btn" id="v2SideLogout" style="display:none;color:#BE123C;" onclick="logoutV2Auth()">🚪 Logout</button>
+      </div>
+    </aside>
+  </div>
+
+  <main class="container">
+    <!-- Full 100vh Web Name Splash -->
+    <section class="v2-hero-full" id="v2Hero">
+      <div class="tag t-cat" style="margin-bottom:18px;background:rgba(255,255,255,0.8);">✉️ Smart Customer Support Triage &amp; SLA Action Board</div>
+      <h1 class="v2-hero-title">
+        <span class="v2-hero-grad">MailMind</span>
+        <span class="inline-badge ib-yellow" style="width:52px;height:52px;font-size:24px;">✉️</span>
+        <span class="inline-badge ib-violet" style="width:52px;height:52px;font-size:24px;">🧠</span>
+        <span class="v2-hero-grad">Horizon</span>
+      </h1>
+      <p style="font-size:17px;color:var(--muted);max-width:600px;margin:0 auto 26px;">Turn raw inbound support chaos into calm, prioritized tickets with instant intent detection, thread merging, duplicate suppression, and live SLAs.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+        <button class="btn btn-navy" style="padding:12px 24px;border-radius:999px;" onclick="enterV2Workspace()">Enter Workspace ↓</button>
+        <button class="btn" style="padding:12px 22px;border-radius:999px;" onclick="openV2Auth('signup')">🔐 Sign Up / Login</button>
+        <button class="btn btn-cyan" style="padding:12px 22px;border-radius:999px;" onclick="requireV2Auth(() => { loadV2Sample(); goV2('triage'); })">⚡ Load Sample Inbox</button>
+      </div>
+    </section>
+
+    <!-- PRE-LOGIN AUTH GATE -->
+    <section id="v2AuthGate" class="glass" style="max-width:760px;margin:0 auto 28px;text-align:center;padding:34px 24px;">
+      <div class="tag t-cat" style="margin-bottom:12px;">🔒 Authentication Required</div>
+      <h2 style="color:var(--navy);font-size:clamp(24px,3.2vw,34px);margin-bottom:8px;">Sign Up or Login to Unlock MailMind Live Queue</h2>
+      <p style="font-size:14.5px;color:var(--muted);max-width:540px;margin:0 auto 20px;">Customer tickets, AI triage, SLA tracking, and role dashboards appear only after signing in or registering an account.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
+        <button class="btn btn-navy" onclick="openV2Auth('login')">🔐 Sign In</button>
+        <button class="btn btn-cyan" onclick="openV2Auth('signup')">✨ Register &amp; Get Unique ID</button>
+      </div>
+      <div style="padding-top:14px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn" onclick="quickDemoV2('admin')">👑 Org Admin Demo</button>
+        <button class="btn" onclick="quickDemoV2('manager')">📊 Manager Demo</button>
+        <button class="btn" onclick="quickDemoV2('agent')">🎧 Agent Demo</button>
+        <button class="btn" onclick="quickDemoV2('solo')">🧑‍💻 Solo User Demo</button>
+      </div>
+    </section>
+
+    <!-- WORKSPACE SHELL (Hidden until Authenticated) -->
+    <div id="v2WorkspaceShell" style="display:none;">
+    <div id="v2WorkspaceStart" class="v2-role-bar"></div>
+
+    <!-- Filter Strip & Error Banner -->
+    <div class="glass" style="padding:12px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input class="input" id="v2Search" placeholder="🔍 Search ticket ID, order #, customer..." style="flex:1;min-width:210px;" />
+      <select class="input" id="v2Urg" onchange="applyV2Filter(true)" style="width:auto;"><option value="ALL">All Urgencies</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+      <select class="input" id="v2Cat" onchange="applyV2Filter(true)" style="width:auto;"><option value="ALL">All Categories</option><option>Refund Request</option><option>Bug Report</option><option>Delivery Complaint</option><option>General Inquiry</option><option>Spam</option></select>
+      <span id="v2FilterStat" style="font-size:12px;color:var(--muted);font-weight:700;"></span>
+      <button class="btn" id="v2ResetFilterBtn" style="display:none;padding:7px 12px;font-size:12px;" onclick="resetV2Filters()">✕ Reset</button>
+    </div>
+    <div class="v2-err-bar" id="v2ErrBar"><span id="v2ErrTxt">⚠️ Error</span><button onclick="this.parentElement.classList.remove('show')" style="background:none;border:none;color:#991B1B;font-weight:700;cursor:pointer;">✕</button></div>
+
+    <!-- 1. DASHBOARD -->
+    <section class="view active" id="view-dash">
+      <div class="bento">
+        <div class="glass b3"><div style="font-size:12px;color:var(--muted);">Unique Tickets</div><div class="stat" id="dTotal">0</div><span class="tag t-cat" id="dMerged">0 merged</span></div>
+        <div class="glass b3"><div style="font-size:12px;color:var(--muted);">Critical / High</div><div class="stat" style="color:#BE123C;" id="dUrgent">0</div><span class="tag t-Critical">Priority Queue</span></div>
+        <div class="glass b3"><div style="font-size:12px;color:var(--muted);">Duplicates Blocked</div><div class="stat" style="color:var(--cyan-dark);" id="dDupes">0</div><span class="tag sla-ok">Clean Queue</span></div>
+        <div class="glass b3"><div style="font-size:12px;color:var(--muted);">SLA Risk / Resolved</div><div class="stat" id="dSla">0 / 0</div><span class="tag sla-warn">Live 1s Timer</span></div>
+
+        <div class="glass b5" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+          <div id="v2Ring"></div>
+          <div><h3 style="color:var(--navy);margin-bottom:6px;">SLA Compliance</h3><p style="font-size:13px;color:var(--muted);">Real-time health of active support tickets.</p></div>
+        </div>
+        <div class="glass b7">
+          <h3 style="color:var(--navy);margin-bottom:12px;">Click Any Ticket to Inspect &amp; Reply</h3>
+          <div id="v2TopList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INBOX -->
+    <section class="view" id="view-inbox">
+      <div class="bento">
+        <div class="glass b6">
+          <h3 style="color:var(--navy);margin-bottom:12px;">Paste Customer Email</h3>
+          <form id="v2Form">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field"><label>Name</label><input class="input" id="v2Name" required placeholder="Ananya Sharma" /></div>
+              <div class="field"><label>Email</label><input class="input" id="v2Email" type="email" required placeholder="ananya@mail.com" /></div>
+            </div>
+            <div class="field"><label>Subject</label><input class="input" id="v2Subj" required placeholder="Order #ORD-8821 double charge" /></div>
+            <div class="field"><label>Body</label><textarea class="input" id="v2Body" rows="4" required placeholder="Paste email body..."></textarea></div>
+            <button class="btn btn-navy" type="submit">Analyze &amp; Ingest</button>
+          </form>
+        </div>
+        <div class="glass b6" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div>
+            <h3 style="color:var(--navy);margin-bottom:8px;">Live AI Preview</h3>
+            <div id="v2Preview" style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.75);font-size:13px;color:var(--muted);">Type in the form to preview classification, urgency, and extracted entities instantly.</div>
+          </div>
+          <label for="v2File" style="display:block;border:2px dashed rgba(6,182,212,0.45);border-radius:16px;padding:24px;text-align:center;cursor:pointer;background:rgba(255,255,255,0.65);">
+            <strong>📤 Upload .CSV, .JSON, or .EML</strong>
+            <input id="v2File" type="file" accept=".csv,.json,.eml,.txt" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. AI TRIAGE -->
+    <section class="view" id="view-triage">
+      <div class="bento" id="v2TriageGrid"></div>
+    </section>
+
+    <!-- 4. ACTION BOARD -->
+    <section class="view" id="view-board">
+      <div class="kanban" id="v2Kanban"></div>
+    </section>
+
+    <!-- 4B. ORGANIZATION, EMPLOYEES & ROLE ACCESS -->
+    <section class="view" id="view-org">
+      <div class="bento" id="v2OrgPanel"></div>
+    </section>
+
+    <!-- 4C. SAVED COMPLETED TASK EMAIL HISTORY -->
+    <section class="view" id="view-history">
+      <div class="glass">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3 style="color:var(--navy);">📜 Saved Completed Task Email History</h3>
+            <p style="font-size:12.5px;color:var(--muted);">Automatically archived &amp; saved in browser storage whenever a ticket is Resolved.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-cyan" onclick="exportV2History()">💾 Export History (.JSON)</button>
+            <button class="btn" style="color:#BE123C;" onclick="clearV2History()">🗑️ Clear History</button>
+          </div>
+        </div>
+        <div id="v2HistoryList" style="display:grid;gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 5. HELP & AI BOT -->
+    <section class="view" id="view-help">
+      <div class="bento">
+        <div class="glass b6">
+          <h3 style="color:var(--navy);margin-bottom:12px;">FAQ &amp; Quick Guide</h3>
+          <div class="faq-row open"><button onclick="this.parentElement.classList.toggle('open')"><span>1. How do I ingest emails?</span><span>+</span></button><div>Click Load Sample Inbox, paste an email, or upload .CSV/.JSON/.EML inside the Inbox tab.</div></div>
+          <div class="faq-row"><button onclick="this.parentElement.classList.toggle('open')"><span>2. How does duplicate suppression work?</span><span>+</span></button><div>Incoming emails are normalized and hashed. Exact re-uploads are blocked and linked to the existing ticket.</div></div>
+          <div class="faq-row"><button onclick="this.parentElement.classList.toggle('open')"><span>3. How are follow-ups merged?</span><span>+</span></button><div>Emails from the same sender with matching Order ID or category merge into one thread and auto-escalate urgency.</div></div>
+          <div class="faq-row"><button onclick="this.parentElement.classList.toggle('open')"><span>4. How do I inspect &amp; reply?</span><span>+</span></button><div>Click any ticket card on Dashboard, AI Triage, or Action Board to open the Slide-Over Ticket Studio.</div></div>
+        </div>
+        <div class="glass b6" style="display:flex;flex-direction:column;height:420px;">
+          <h3 style="color:var(--navy);margin-bottom:10px;">🤖 Ask MailMind AI Bot</h3>
+          <div class="msgs" id="v2InlineMsgs" style="background:rgba(255,255,255,0.7);border-radius:14px;border:1px solid var(--border);margin-bottom:10px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="chip" onclick="v2Ask('Summarize queue')">Queue summary</button>
+            <button class="chip" onclick="v2Ask('Overdue SLAs')">Overdue SLAs</button>
+            <button class="chip" onclick="v2Ask('Duplicate check')">Duplicate check</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input class="input" id="v2InlineQ" placeholder="Ask any doubt..." onkeydown="if(event.key==='Enter')v2Send('inline')" />
+            <button class="btn btn-navy" onclick="v2Send('inline')">Ask</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="v2-footer">
+      <div><div style="font-size:12px;color:#9CA3AF;">MailMind Horizon</div><strong style="font-size:20px;">Smart Email Triage &amp; Action Board</strong></div>
+      <div style="display:flex;gap:8px;"><button class="btn" onclick="goV2('inbox')">Open Inbox</button><button class="btn btn-cyan" onclick="toggleV2Bot()">🤖 AI Help Bot</button></div>
+    </footer>
+    </div>
+  </main>
+
+  <div class="drawer-bg" id="v2DrawerBg" onclick="if(event.target===this)closeV2Drawer()">
+    <div class="drawer" id="v2Drawer"></div>
+  </div>
+
+  <button class="bot-fab" onclick="toggleV2Bot()">🤖 AI Help Bot</button>
+  <div class="bot-drawer" id="v2BotBox">
+    <div style="padding:13px 16px;background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;">
+      <strong>MailMind AI Assistant</strong>
+      <button onclick="toggleV2Bot()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div class="msgs" id="v2FloatMsgs"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px;">
+      <button class="chip" onclick="v2Ask('Summarize queue')">Queue</button>
+      <button class="chip" onclick="v2Ask('Overdue SLAs')">Overdue</button>
+      <button class="chip" onclick="v2Ask('Thread merge')">Thread merge</button>
+    </div>
+    <div style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);background:#fff;">
+      <input class="input" id="v2FloatQ" placeholder="Ask doubt..." onkeydown="if(event.key==='Enter')v2Send('float')" />
+      <button class="btn btn-cyan" onclick="v2Send('float')">Send</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="v2AuthModal" onclick="if(event.target===this)closeV2Auth()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div><h3 style="color:var(--navy);">MailMind Identity &amp; Workspace</h3><small style="color:var(--muted);">Unique User ID • Organization Setup • Role Access</small></div>
+        <button class="btn" onclick="closeV2Auth()">✕ Close</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="v2TabLogin" onclick="setV2AuthTab('login')">Login</button>
+        <button class="auth-tab" id="v2TabSignup" onclick="setV2AuthTab('signup')">Sign Up</button>
+      </div>
+      <div class="v2-err-bar" id="v2AuthErr" style="margin-bottom:12px;"><span id="v2AuthErrTxt"></span><button type="button" onclick="this.parentElement.classList.remove('show')" style="background:none;border:none;color:#991B1B;font-weight:700;cursor:pointer;">✕</button></div>
+      <form id="v2AuthForm" novalidate onsubmit="submitV2Auth(event)">
+        <div id="v2SignupFields" style="display:none;">
+          <div class="field"><label>Full Name *</label><input class="input" id="v2AuthName" placeholder="e.g., Ananya Sharma" /></div>
+          <div class="field"><label>Account Role *</label>
+            <select class="input" id="v2AuthRole" onchange="toggleV2OrgInput()">
+              <option value="Organization Admin">1. Organization / Company Admin (Create Workspace &amp; Invite Staff)</option>
+              <option value="Customer Support Agent">2. Customer Support Agent (Handle Emails &amp; Reply Drafts)</option>
+              <option value="Support Manager">3. Support Manager (Assign Tickets &amp; Track SLAs)</option>
+              <option value="Individual User">4. Individual User (Freelancer / Solo Business Owner)</option>
+            </select>
+          </div>
+          <div class="field" id="v2AuthOrgWrap"><label>Organization Name (or Invite Code e.g. INV-4821)</label><input class="input" id="v2AuthOrg" placeholder="e.g., Horizon Commerce" /></div>
+        </div>
+        <div class="field"><label>Work Email *</label><input class="input" id="v2AuthEmail" type="email" placeholder="name@company.com" /></div>
+        <div class="field"><label>Password (min 6 chars on Sign Up) *</label><input class="input" id="v2AuthPass" type="password" placeholder="••••••••" /></div>
+        <button type="submit" class="btn btn-navy" style="width:100%;" id="v2AuthSubmitBtn">Sign In to Workspace</button>
+      </form>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">One-Click Demo Role Switch (Inspect RBAC):</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn" onclick="quickDemoV2('admin')">👑 Org Admin</button>
+          <button class="btn" onclick="quickDemoV2('manager')">📊 Support Manager</button>
+          <button class="btn" onclick="quickDemoV2('agent')">🎧 Support Agent</button>
+          <button class="btn" onclick="quickDemoV2('solo')">🧑‍💻 Individual User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MailMindApiService = {
+      SLA: { Critical: 4, 'Bug Report': 6, 'Refund Request': 24, 'Delivery Complaint': 18, 'General Inquiry': 48, Spam: 72 },
+      hash(e, s, b) {
+        const str = `${e}|${s}|${b}`.toLowerCase().replace(/\s+/g, ' ').trim();
+        let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h) + str.charCodeAt(i);
+        return (h >>> 0).toString(16);
+      },
+      analyze(raw) {
+        const txt = `${raw.subject} ${raw.body}`.toLowerCase(), why = [];
+        let category = 'General Inquiry', confidence = 85;
+        if (/(win a prize|crypto giveaway|free seo|unsubscribe now)/.test(txt)) { category = 'Spam'; confidence = 97; why.push('Spam pattern'); }
+        else if (/(refund|deducted twice|double charge|money back)/.test(txt)) { category = 'Refund Request'; confidence = 95; why.push('Refund keywords'); }
+        else if (/(error 500|crash|bug|broken|blocked|exception)/.test(txt)) { category = 'Bug Report'; confidence = 93; why.push('Error/bug signal'); }
+        else if (/(not arrived|delivery|delayed|shipping|tracking)/.test(txt)) { category = 'Delivery Complaint'; confidence = 90; why.push('Delivery delay'); }
+        else why.push('General inquiry');
+        let sentiment = 'Neutral';
+        if (/(unacceptable|angry|immediately|still waiting|blocked|twice)/.test(txt)) { sentiment = 'Frustrated'; why.push('Frustrated tone'); }
+        let urgency = 'Low';
+        if (category === 'Spam') urgency = 'Low';
+        else if (/(deducted twice|account blocked|error 500|immediately|critical)/.test(txt)) { urgency = 'Critical'; why.push('Critical SLA trigger'); }
+        else if (/(refund|not arrived|delayed|crash|still waiting)/.test(txt)) { urgency = 'High'; why.push('High impact'); }
+        else if (/(invoice|order|update)/.test(txt)) urgency = 'Medium';
+        const ord = `${raw.subject} ${raw.body}`.match(/(?:#|ord[-_]?|acc[-_]?)([a-z0-9-]{4,12})/i);
+        const amt = `${raw.subject} ${raw.body}`.match(/([₹$€£]\s?\d[\d,]*(?:\.\d{1,2})?)/);
+        return { category, confidence, urgency, sentiment, orderId: ord ? ord[1].toUpperCase() : 'N/A', amount: amt ? amt[1] : 'N/A', explainability: why.join(' • '), slaHours: urgency === 'Critical' ? 4 : (this.SLA[category] || 24) };
+      },
+      draft(t) {
+        const first = (t.senderName || 'Customer').split(' ')[0];
+        if (t.category === 'Spam') return 'Spam — no reply needed.';
+        return `Hi ${first},\n\nWe received your ${t.category.toLowerCase()} (${t.id})${t.orderId !== 'N/A' ? ` for #${t.orderId}` : ''}. Our team is actively handling this at ${t.urgency} priority.\n\nBest regards,\nMailMind Support`;
+      },
+      samples() {
+        const now = Date.now();
+        return [
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Payment deducted twice #ORD-9921', body: '₹2,499 deducted twice and account blocked. Fix immediately!', timestamp: now - 1000 * 60 * 195 },
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Follow-up #ORD-9921', body: 'Still waiting on my ₹2,499 double payment refund. Unacceptable!', timestamp: now - 1000 * 60 * 35 },
+          { senderName: 'Rohan Kulkarni', senderEmail: 'rohan.k@gmail.com', subject: 'Payment deducted twice #ORD-9921', body: '₹2,499 deducted twice and account blocked. Fix immediately!', timestamp: now - 1000 * 60 * 10 },
+          { senderName: 'Meera Nair', senderEmail: 'meera@techcorp.in', subject: 'Checkout Error 500 crash #ACC-4410', body: 'Error 500 on invoice #ACC-4410.', timestamp: now - 1000 * 60 * 255 },
+          { senderName: 'Kabir Verma', senderEmail: 'kabir@outlook.com', subject: 'Order #ORD-7740 delayed', body: 'Order #ORD-7740 worth ₹1,200 not arrived.', timestamp: now - 1000 * 60 * 110 },
+          { senderName: 'Priya Menon', senderEmail: 'priya@design.co', subject: 'Product color inquiry', body: 'Is the desk mat available in ocean blue?', timestamp: now - 1000 * 60 * 80 },
+          { senderName: 'Arjun Patel', senderEmail: 'arjun@finops.io', subject: 'GST invoice #ORD-5532', body: 'Need GST invoice for ₹8,500.', timestamp: now - 1000 * 60 * 440 },
+          { senderName: 'Promo Deals', senderEmail: 'offers@win.biz', subject: 'Win a prize! Free SEO', body: 'Crypto giveaway! Unsubscribe now.', timestamp: now - 1000 * 60 * 20 }
+        ];
+      }
+    };
+
+    const AuthV2Service = {
+      roles: {
+        'Organization Admin': { scope: 'Full Org Control: Create Workspace, Invite Staff, Assign Tickets & View Analytics', canInvite: true, canAssign: true, canOrgSettings: true },
+        'Support Manager': { scope: 'Manager Control: Monitor Agents, Assign Tickets, Check Priorities & SLA Performance', canInvite: false, canAssign: true, canOrgSettings: true },
+        'Customer Support Agent': { scope: 'Agent Queue: Handle Incoming Emails, Manage Assigned Tickets & Reply Drafts', canInvite: false, canAssign: false, canOrgSettings: false },
+        'Individual User': { scope: 'Solo Workspace: Full Control Over Personal Business Support Emails & SLAs', canInvite: false, canAssign: false, canOrgSettings: false }
+      },
+      uid(prefix = 'USR') { return `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`; },
+      orgId() { return `ORG-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`; },
+      invCode() { return `INV-${Math.floor(1000 + Math.random() * 9000)}`; },
+      users: [
+        { id: 'USR-104821', name: 'Kavya Nair', email: 'kavya@horizoncommerce.in', pass: 'demo123', role: 'Organization Admin', orgId: 'ORG-HZ42-901', orgName: 'Horizon Commerce Pvt Ltd' },
+        { id: 'USR-209344', name: 'Rohan Malhotra', email: 'rohan@horizoncommerce.in', pass: 'demo123', role: 'Support Manager', orgId: 'ORG-HZ42-901', orgName: 'Horizon Commerce Pvt Ltd' },
+        { id: 'USR-308112', name: 'Aisha Khan', email: 'aisha@horizoncommerce.in', pass: 'demo123', role: 'Customer Support Agent', orgId: 'ORG-HZ42-901', orgName: 'Horizon Commerce Pvt Ltd' },
+        { id: 'USR-401990', name: 'Dev Patel (Solo)', email: 'dev@craftstudio.co', pass: 'demo123', role: 'Individual User', orgId: 'SOLO-401', orgName: 'Craft Studio Freelance' }
+      ],
+      orgs: [
+        { id: 'ORG-HZ42-901', name: 'Horizon Commerce Pvt Ltd', domain: 'horizoncommerce.in', ownerId: 'USR-104821', plan: 'Growth Team' }
+      ],
+      invites: [
+        { code: 'INV-4821', email: 'sneha@horizoncommerce.in', role: 'Customer Support Agent', orgId: 'ORG-HZ42-901', status: 'Pending' }
+      ],
+      currentUser: null
+    };
+
+    const st = { tickets: [], hashes: new Set(), merged: 0, dupes: 0, cols: ['New', 'Draft Ready', 'Ticket Created', 'Resolved'], rank: { Critical: 4, High: 3, Medium: 2, Low: 1 }, selectedId: null, authMode: 'login' };
+
+    function orgV2Tickets() {
+      const u = AuthV2Service.currentUser;
+      return u ? st.tickets.filter(t => t.orgId === u.orgId) : [];
+    }
+    function logV2Action(t, action) {
+      const u = AuthV2Service.currentUser || { name: 'System', role: 'Auto', id: 'SYS' };
+      t.activity = t.activity || [];
+      t.activity.unshift({ by: u.name, role: u.role, uid: u.id, action, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      t.lastBy = `${u.name} (${u.role})`;
+    }
+    window.addV2Person = (e) => {
+      e.preventDefault();
+      const u = AuthV2Service.currentUser; if (!u) return;
+      const name = document.getElementById('addV2PName').value.trim();
+      const email = document.getElementById('addV2PEmail').value.trim();
+      const role = document.getElementById('addV2PRole').value;
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { v2Err('Enter a valid name and email.'); return; }
+      if (AuthV2Service.users.some(x => x.email.toLowerCase() === email.toLowerCase())) { v2Err('Email already exists in workspace.'); return; }
+      const uid = AuthV2Service.uid('USR');
+      AuthV2Service.users.push({ id: uid, name, email, pass: 'demo123', role, orgId: u.orgId, orgName: u.orgName });
+      e.target.reset();
+      toast(`Added ${name} (${uid}) to ${u.orgName} shared queue!`);
+      renderRoleV2UI(); render();
+    };
+    window.switchV2Member = (uid) => {
+      const m = AuthV2Service.users.find(x => x.id === uid); if (!m) return;
+      AuthV2Service.currentUser = m;
+      toast(`Now operating as ${m.name} (${m.role}) on ${m.orgName}`);
+      renderRoleV2UI(); render();
+    };
+    function syncV2AuthGate(scrollIntoQueue = false) {
+      const authed = !!AuthV2Service.currentUser;
+      const gate = document.getElementById('v2AuthGate');
+      const shell = document.getElementById('v2WorkspaceShell');
+      const fab = document.querySelector('.bot-fab');
+      const lo = document.getElementById('v2SideLogout');
+      if (gate) gate.style.display = authed ? 'none' : 'block';
+      if (shell) shell.style.display = authed ? 'block' : 'none';
+      if (fab) fab.style.display = authed ? 'inline-flex' : 'none';
+      if (lo) lo.style.display = authed ? 'block' : 'none';
+      if (authed) {
+        if (!orgV2Tickets().length) ingest(MailMindApiService.samples());
+        renderRoleV2UI();
+        render();
+        if (scrollIntoQueue && shell) document.getElementById('v2WorkspaceStart')?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        document.getElementById('v2BotBox')?.classList.remove('open');
+        closeV2Drawer();
+      }
+    }
+    window.requireV2Auth = (fn) => {
+      if (!AuthV2Service.currentUser) { toast('🔐 Please Login or Sign Up first to access MailMind Live Queue.'); openV2Auth('login'); return; }
+      if (typeof fn === 'function') fn();
+    };
+    window.enterV2Workspace = () => {
+      if (!AuthV2Service.currentUser) { document.getElementById('v2AuthGate')?.scrollIntoView({ behavior: 'smooth' }); openV2Auth('login'); return; }
+      document.getElementById('v2WorkspaceStart')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    window.logoutV2Auth = () => {
+      AuthV2Service.currentUser = null;
+      syncV2AuthGate(false);
+      document.getElementById('v2Hero')?.scrollIntoView({ behavior: 'smooth' });
+      toast('Signed out — Live Queue locked');
+    };
+
+    function renderRoleV2UI() {
+      const u = AuthV2Service.currentUser;
+      if (!u) return;
+      const perm = AuthV2Service.roles[u.role];
+      const orgUsers = AuthV2Service.users.filter(x => x.orgId === u.orgId);
+      const sharedCount = orgV2Tickets().length;
+      const bar = document.getElementById('v2RoleBar');
+      if (bar) {
+        bar.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="role-badge">👤 ${u.name}</span>
+            <span class="tag t-cat" style="font-family:monospace;">${u.id}</span>
+            <span class="tag t-Medium">${u.role}</span>
+            <span style="font-size:12px;color:var(--muted);">🏢 ${u.orgName} <small style="font-family:monospace;">(${u.orgId})</small> • ${orgUsers.length} members</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select class="input" style="width:auto;padding:6px 10px;font-size:12px;" onchange="switchV2Member(this.value)">
+              ${orgUsers.map(m => `<option value="${m.id}" ${m.id===u.id?'selected':''}>Operate as: ${m.name} (${m.role})</option>`).join('')}
+            </select>
+            <button class="btn btn-cyan" onclick="goV2('org')">👥 + Add People</button>
+            <button class="btn" onclick="openV2Auth('login')">Switch Account</button>
+            <button class="btn" style="color:#BE123C;" onclick="logoutV2Auth()">🚪 Logout</button>
+          </div>
+        `;
+      }
+      const orgTab = document.getElementById('v2OrgTab');
+      if (orgTab) orgTab.style.display = '';
+
+      const panel = document.getElementById('v2OrgPanel');
+      if (!panel) return;
+      const agents = orgUsers.filter(x => x.role === 'Customer Support Agent' || x.role === 'Support Manager');
+      panel.innerHTML = `
+        <div class="glass b6">
+          <h3 style="color:var(--navy);margin-bottom:8px;">👥 People Sharing This Email Set (${sharedCount} Emails)</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Active Org: <b>${u.orgName}</b> (<code style="background:#F5EBE0;padding:2px 6px;border-radius:6px;">${u.orgId}</code>). Switch between added people to test operations on these same ${sharedCount} emails.</p>
+          <div style="display:grid;gap:6px;margin-bottom:14px;">
+            ${orgUsers.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:${m.id===u.id?'#E0F2FE':'#fff'};border:1px solid var(--border);font-size:12.5px;"><div><b>${m.name}</b> <small style="color:var(--muted);">(${m.id})</small><br><span style="font-size:11.5px;color:var(--muted);">${m.role} • ${m.email}</span></div>${m.id===u.id?'<span class="tag sla-ok">Active Now</span>':`<button class="btn btn-navy" style="padding:5px 10px;font-size:11.5px;" onclick="switchV2Member('${m.id}')">Operate as ${m.name.split(' ')[0]}</button>`}</div>`).join('')}
+          </div>
+          ${perm.canOrgSettings ? `
+            <form onsubmit="createV2Org(event)" style="padding-top:10px;border-top:1px solid var(--border);">
+              <div class="field"><label>Create New Organization Workspace</label><input class="input" id="newV2OrgName" required placeholder="e.g., Horizon Retail Desk" /></div>
+              <div class="field"><label>Company Domain</label><input class="input" id="newV2OrgDomain" required placeholder="e.g., horizonretail.com" /></div>
+              <button type="submit" class="btn btn-navy">✨ Generate Org ID &amp; Switch</button>
+            </form>
+          ` : ''}
+        </div>
+        <div class="glass b6">
+          <h3 style="color:var(--navy);margin-bottom:8px;">➕ Add People to Same Email Queue</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Everyone added here gets their own ID and shares the same ${sharedCount} emails in <b>${u.orgName}</b>.</p>
+          <form onsubmit="addV2Person(event)" style="padding:12px;border-radius:12px;background:#FBF6F0;border:1px solid var(--border);margin-bottom:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="field"><label>Person Name *</label><input class="input" id="addV2PName" required placeholder="e.g., Sneha Rao" /></div>
+              <div class="field"><label>Email *</label><input class="input" id="addV2PEmail" type="email" required placeholder="sneha@company.com" /></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-end;">
+              <div class="field" style="flex:1;margin:0;"><label>Role</label><select class="input" id="addV2PRole"><option>Customer Support Agent</option><option>Support Manager</option><option>Organization Admin</option></select></div>
+              <button type="submit" class="btn btn-cyan">Add to Shared Queue</button>
+            </div>
+          </form>
+          ${perm.canInvite ? `
+            <h4 style="margin-bottom:8px;">✉️ Invite Codes</h4>
+            <form onsubmit="inviteV2Emp(event)" style="margin-bottom:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="field"><label>Employee Email</label><input class="input" id="invV2Email" type="email" required placeholder="agent@company.com" /></div>
+                <div class="field"><label>Assign Role</label><select class="input" id="invV2Role"><option>Customer Support Agent</option><option>Support Manager</option></select></div>
+              </div>
+              <button type="submit" class="btn btn-navy">📨 Generate Invite Code</button>
+            </form>
+            ${AuthV2Service.invites.map(inv => `<div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#FEF3C7;margin-bottom:6px;font-size:12.5px;"><div><b>${inv.email}</b> • <code style="font-weight:700;">${inv.code}</code></div><span class="tag t-High">${inv.role} (${inv.status})</span></div>`).join('')}
+          ` : `<div style="padding:10px;border-radius:10px;background:#F6ECE2;font-size:12.5px;color:var(--muted);">Current role: <b>${u.role}</b> • ${perm.scope}</div>`}
+        </div>
+        <div class="glass b12">
+          <h3 style="color:var(--navy);margin-bottom:10px;">📊 Role-Based SLA &amp; Agent Workload Monitor</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            ${(agents.length ? agents : orgUsers).map(ag => {
+              const mine = orgV2Tickets().filter(t => t.assignedTo === ag.name);
+              const openCnt = mine.filter(t => t.status !== 'Resolved').length;
+              return `<div style="padding:14px;border-radius:14px;background:#fff;border:1px solid var(--border);"><b>${ag.name}</b><div style="font-size:12px;color:var(--muted);margin:3px 0 8px;">${ag.role} • ${ag.id}</div><span class="tag t-Medium">${mine.length} assigned</span> <span class="tag ${openCnt>2?'t-Critical':'sla-ok'}">${openCnt} open</span></div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function v2AuthErr(msg) {
+      const box = document.getElementById('v2AuthErr'), tx = document.getElementById('v2AuthErrTxt');
+      if (box && tx) { tx.textContent = `⚠️ ${msg}`; box.classList.add('show'); }
+    }
+    window.openV2Auth = (mode = 'login') => { setV2AuthTab(mode); document.getElementById('v2AuthModal').classList.add('open'); };
+    window.closeV2Auth = () => { document.getElementById('v2AuthModal').classList.remove('open'); document.getElementById('v2AuthErr')?.classList.remove('show'); };
+    window.setV2AuthTab = (mode) => {
+      st.authMode = mode;
+      document.getElementById('v2TabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('v2TabSignup').classList.toggle('active', mode === 'signup');
+      document.getElementById('v2SignupFields').style.display = mode === 'signup' ? 'block' : 'none';
+      document.getElementById('v2AuthSubmitBtn').textContent = mode === 'signup' ? 'Create Account & Generate Unique ID' : 'Sign In to Workspace';
+      document.getElementById('v2AuthErr')?.classList.remove('show');
+      toggleV2OrgInput();
+    };
+    window.toggleV2OrgInput = () => {
+      const r = document.getElementById('v2AuthRole')?.value;
+      const w = document.getElementById('v2AuthOrgWrap');
+      if (w) w.style.display = r === 'Individual User' ? 'none' : 'block';
+    };
+    window.submitV2Auth = (e) => {
+      e.preventDefault();
+      document.getElementById('v2AuthErr')?.classList.remove('show');
+      const email = document.getElementById('v2AuthEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('v2AuthPass').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { v2AuthErr('Please enter a valid work email address.'); document.getElementById('v2AuthEmail').focus(); return; }
+      if (st.authMode === 'login') {
+        if (!pass) { v2AuthErr('Password is required to sign in.'); document.getElementById('v2AuthPass').focus(); return; }
+        const existing = AuthV2Service.users.find(x => x.email.toLowerCase() === email);
+        if (!existing) { v2AuthErr('No account found with this email. Switch to Sign Up or use a Demo button.'); return; }
+        if (existing.pass !== pass) { v2AuthErr('Incorrect password. (Demo accounts use password: demo123)'); document.getElementById('v2AuthPass').focus(); return; }
+        AuthV2Service.currentUser = existing;
+        closeV2Auth(); toast(`Signed in as ${existing.name} (${existing.id})`); syncV2AuthGate(true);
+        return;
+      }
+      const name = document.getElementById('v2AuthName').value.trim();
+      const role = document.getElementById('v2AuthRole').value;
+      const orgInput = document.getElementById('v2AuthOrg').value.trim();
+      if (name.length < 2) { v2AuthErr('Full Name must be at least 2 characters.'); document.getElementById('v2AuthName').focus(); return; }
+      if (pass.length < 6) { v2AuthErr('Password must be at least 6 characters.'); document.getElementById('v2AuthPass').focus(); return; }
+      if (role === 'Organization Admin' && !orgInput) { v2AuthErr('Organization Name is required for Organization Admin.'); document.getElementById('v2AuthOrg').focus(); return; }
+      if (AuthV2Service.users.some(x => x.email.toLowerCase() === email)) { v2AuthErr('An account with this email already exists. Please Login instead.'); return; }
+      let orgId = AuthV2Service.orgId(), orgName = orgInput || `${name.split(' ')[0]}'s Workspace`;
+      if (role === 'Individual User') {
+        orgId = `SOLO-${Math.floor(100 + Math.random() * 900)}`; orgName = `${name} Solo Desk`;
+      } else if (orgInput.toUpperCase().startsWith('INV-')) {
+        const inv = AuthV2Service.invites.find(i => i.code === orgInput.toUpperCase());
+        if (!inv) { v2AuthErr(`Invite code "${orgInput.toUpperCase()}" is invalid or expired. Try INV-4821.`); document.getElementById('v2AuthOrg').focus(); return; }
+        inv.status = 'Accepted'; orgId = inv.orgId; orgName = (AuthV2Service.orgs.find(o => o.id === orgId) || {}).name || 'Invited Org';
+      } else if (role === 'Organization Admin') {
+        AuthV2Service.orgs.push({ id: orgId, name: orgName, domain: email.split('@')[1] || 'company.com', ownerId: 'NEW' });
+      } else {
+        orgId = AuthV2Service.orgs[0].id; orgName = AuthV2Service.orgs[0].name;
+      }
+      const newUser = { id: AuthV2Service.uid('USR'), name, email, pass, role, orgId, orgName };
+      AuthV2Service.users.push(newUser); AuthV2Service.currentUser = newUser;
+      closeV2Auth(); toast(`Registered ${newUser.name} • ID: ${newUser.id}`); syncV2AuthGate(true);
+    };
+    window.quickDemoV2 = (key) => {
+      const idx = { admin: 0, manager: 1, agent: 2, solo: 3 }[key] ?? 0;
+      AuthV2Service.currentUser = AuthV2Service.users[idx];
+      closeV2Auth(); toast(`Active Role: ${AuthV2Service.currentUser.role}`); syncV2AuthGate(true);
+    };
+    window.createV2Org = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newV2OrgName').value.trim(), dom = document.getElementById('newV2OrgDomain').value.trim();
+      if (!name || !dom) return;
+      const oid = AuthV2Service.orgId();
+      AuthV2Service.orgs.push({ id: oid, name, domain: dom, ownerId: AuthV2Service.currentUser.id });
+      AuthV2Service.currentUser.orgId = oid; AuthV2Service.currentUser.orgName = name;
+      renderRoleV2UI(); toast(`Created Org "${name}" (${oid})`);
+    };
+    window.inviteV2Emp = (e) => {
+      e.preventDefault();
+      const em = document.getElementById('invV2Email').value.trim(), rl = document.getElementById('invV2Role').value;
+      const code = AuthV2Service.invCode();
+      AuthV2Service.invites.unshift({ code, email: em, role: rl, orgId: AuthV2Service.currentUser.orgId, status: 'Pending' });
+      renderRoleV2UI(); toast(`Invite ${code} generated for ${em}`);
+    };
+    window.assignV2Ticket = (tid, agentName) => {
+      const t = orgV2Tickets().find(x => x.id === tid); if (!t) return;
+      t.assignedTo = agentName; logV2Action(t, `Assigned to ${agentName}`); toast(`${tid} assigned to ${agentName}`); renderRoleV2UI(); render();
+    };
+    function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); }
+    function v2Err(msg) {
+      const b = document.getElementById('v2ErrBar'), tx = document.getElementById('v2ErrTxt');
+      if (b && tx) { tx.textContent = `⚠️ ${msg}`; b.classList.add('show'); }
+      toast(`⚠️ ${msg}`);
+    }
+    window.addEventListener('error', e => v2Err(`Recovered error: ${e.message}`));
+    function goV2(v) {
+      requireV2Auth(() => {
+        document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === `view-${v}`));
+        document.querySelectorAll('.pill-btn').forEach(b => { if (b.dataset.v) b.classList.toggle('active', b.dataset.v === v); });
+        document.getElementById('v2WorkspaceStart').scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+    document.querySelectorAll('.pill-btn[data-v]').forEach(b => b.addEventListener('click', () => goV2(b.dataset.v)));
+
+    function ingest(list) {
+      let c = 0, m = 0, d = 0;
+      const orgId = AuthV2Service.currentUser ? AuthV2Service.currentUser.orgId : 'ORG-HZ42-901';
+      list.forEach(raw => {
+        const email = (raw.senderEmail || 'user@mail.com').trim(), name = (raw.senderName || email.split('@')[0]).trim();
+        const subj = (raw.subject || '(No Subject)').trim(), body = (raw.body || '').trim(), ts = raw.timestamp || Date.now();
+        const h = `${orgId}|${MailMindApiService.hash(email, subj, body)}`;
+        if (st.hashes.has(h)) { st.dupes++; d++; return; }
+        st.hashes.add(h);
+        const ai = MailMindApiService.analyze({ senderName: name, senderEmail: email, subject: subj, body });
+        const hit = st.tickets.find(t => t.orgId === orgId && t.senderEmail.toLowerCase() === email.toLowerCase() && ((ai.orderId !== 'N/A' && t.orderId === ai.orderId) || t.category === ai.category));
+        if (hit) {
+          hit.emails.push({ senderName: name, senderEmail: email, subject: subj, body, timestamp: ts });
+          st.merged++; m++;
+          if (hit.urgency === 'Medium') hit.urgency = 'High'; else if (hit.urgency === 'High') hit.urgency = 'Critical';
+          hit.explainability += ' + Follow-up escalation';
+          hit.draftReply = MailMindApiService.draft(hit);
+          logV2Action(hit, 'Merged follow-up email');
+          return;
+        }
+        const t = { id: `HZ-${201 + st.tickets.length}`, orgId, assignedTo: 'Aisha Khan', senderName: name, senderEmail: email, subject: subj, ...ai, status: ai.category === 'Spam' ? 'Resolved' : (ai.urgency === 'Critical' ? 'Draft Ready' : 'New'), createdAt: ts, slaDeadline: ts + ai.slaHours * 3600000, emails: [{ senderName: name, senderEmail: email, subject: subj, body, timestamp: ts }], draftReply: '', activity: [] };
+        t.draftReply = MailMindApiService.draft(t);
+        logV2Action(t, 'Ingested into shared org queue');
+        st.tickets.push(t);
+        if (t.status === 'Resolved') saveV2History(t);
+        c++;
+      });
+      toast(`Ingested ${c} tickets • ${m} merged • ${d} duplicates blocked`);
+      render();
+    }
+
+    function sla(t) {
+      if (t.status === 'Resolved') return { txt: 'Resolved', cls: 'sla-ok', risk: false };
+      const diff = t.slaDeadline - Date.now(), abs = Math.abs(diff);
+      const h = String(Math.floor(abs / 3600000)).padStart(2, '0'), m = String(Math.floor((abs % 3600000) / 60000)).padStart(2, '0'), s = String(Math.floor((abs % 60000) / 1000)).padStart(2, '0');
+      if (diff <= 0) return { txt: `OVERDUE +${h}:${m}:${s}`, cls: 'sla-breach', risk: true };
+      if (diff < 7200000) return { txt: `Due ${h}:${m}:${s}`, cls: 'sla-warn', risk: true };
+      return { txt: `SLA ${h}:${m}:${s}`, cls: 'sla-ok', risk: false };
+    }
+
+    const HIST_KEY_V2 = 'mailmind_completed_history_v2';
+    st.completedHistory = (() => { try { return JSON.parse(localStorage.getItem(HIST_KEY_V2) || '[]'); } catch { return []; } })();
+    function saveV2History(t) {
+      const u = AuthV2Service.currentUser || { name: 'Auto Filter', role: 'System', id: 'SYS', orgName: 'MailMind' };
+      const rec = {
+        ticketId: t.id, orgId: t.orgId, orgName: u.orgName || t.orgId,
+        senderName: t.senderName, senderEmail: t.senderEmail, subject: t.subject,
+        category: t.category, urgency: t.urgency, orderId: t.orderId, amount: t.amount,
+        emails: t.emails, sentReply: t.draftReply,
+        resolvedBy: `${u.name} (${u.role} • ${u.id})`,
+        completedAt: new Date().toLocaleString()
+      };
+      st.completedHistory = [rec, ...st.completedHistory.filter(h => !(h.ticketId === t.id && h.orgId === t.orgId))];
+      try { localStorage.setItem(HIST_KEY_V2, JSON.stringify(st.completedHistory.slice(0, 100))); } catch {}
+    }
+    function renderV2History() {
+      const u = AuthV2Service.currentUser;
+      const items = u ? st.completedHistory.filter(h => h.orgId === u.orgId) : st.completedHistory;
+      const cnt = document.getElementById('v2HistCnt'); if (cnt) cnt.textContent = items.length;
+      const box = document.getElementById('v2HistoryList'); if (!box) return;
+      box.innerHTML = items.length ? items.map(h => `
+        <div style="padding:14px;border-radius:14px;background:#fff;border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <div><strong style="color:var(--cyan-dark);">${h.ticketId}</strong> <span class="tag t-${h.urgency}">${h.urgency}</span> <span class="tag t-cat">${h.category}</span> <span class="tag sla-ok">✓ Completed</span></div>
+            <small style="color:var(--muted);">🕒 ${h.completedAt}</small>
+          </div>
+          <h4 style="color:var(--navy);margin-bottom:4px;">${h.subject}</h4>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">From: <b>${h.senderName}</b> (${h.senderEmail}) • Order: <b>${h.orderId}</b> • Resolved by: <b>${h.resolvedBy}</b></div>
+          <div style="padding:8px 10px;border-radius:10px;background:#FAF6F1;font-size:12.5px;margin-bottom:6px;"><b>Customer Email:</b> ${(h.emails && h.emails[h.emails.length - 1]?.body) || ''}</div>
+          <div style="padding:8px 10px;border-radius:10px;background:#ECFDF5;font-size:12.5px;margin-bottom:8px;white-space:pre-line;"><b>Saved Reply Sent:</b>\n${h.sentReply || 'No reply text recorded.'}</div>
+          <button class="btn" style="padding:5px 11px;font-size:12px;" onclick="reopenV2History('${h.ticketId}')">♻️ Reopen to Queue</button>
+        </div>
+      `).join('') : `<div style="padding:24px;text-align:center;border-radius:14px;background:#fff;border:1px dashed var(--border);color:var(--muted);">No completed task emails saved yet. Resolve a ticket to archive it here automatically.</div>`;
+    }
+    window.reopenV2History = (tid) => {
+      const t = orgV2Tickets().find(x => x.id === tid);
+      if (t) { t.status = 'Draft Ready'; logV2Action(t, 'Reopened from Completed History'); }
+      st.completedHistory = st.completedHistory.filter(h => !(h.ticketId === tid && h.orgId === AuthV2Service.currentUser?.orgId));
+      try { localStorage.setItem(HIST_KEY_V2, JSON.stringify(st.completedHistory)); } catch {}
+      toast(`${tid} reopened`); render();
+    };
+    window.exportV2History = () => {
+      const u = AuthV2Service.currentUser;
+      const items = u ? st.completedHistory.filter(h => h.orgId === u.orgId) : st.completedHistory;
+      if (!items.length) { v2Err('No completed task history available to export.'); return; }
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mailmind-horizon-history-${u?.orgId || 'all'}.json`; a.click();
+      toast('Exported completed email history (.JSON)');
+    };
+    window.clearV2History = () => {
+      const oid = AuthV2Service.currentUser?.orgId;
+      st.completedHistory = oid ? st.completedHistory.filter(h => h.orgId !== oid) : [];
+      try { localStorage.setItem(HIST_KEY_V2, JSON.stringify(st.completedHistory)); } catch {}
+      renderV2History(); toast('Cleared completed history');
+    };
+    window.applyV2Filter = (fromDropdown = false) => {
+      const activeView = document.querySelector('.view.active')?.id || '';
+      if (fromDropdown && activeView && !['view-dash', 'view-triage', 'view-board'].includes(activeView)) {
+        goV2('triage');
+      }
+      render();
+    };
+    window.resetV2Filters = () => {
+      document.getElementById('v2Search').value = '';
+      document.getElementById('v2Urg').value = 'ALL';
+      document.getElementById('v2Cat').value = 'ALL';
+      render();
+    };
+
+    function filtered() {
+      const q = document.getElementById('v2Search').value.toLowerCase(), u = document.getElementById('v2Urg').value, c = document.getElementById('v2Cat').value;
+      return orgV2Tickets().filter(t => (u === 'ALL' || t.urgency === u) && (c === 'ALL' || t.category === c) && (!q || `${t.id} ${t.subject} ${t.senderName} ${t.orderId}`.toLowerCase().includes(q)))
+        .sort((a, b) => st.rank[b.urgency] - st.rank[a.urgency]);
+    }
+
+    function render() {
+      const allOrg = orgV2Tickets();
+      const total = allOrg.length, urgent = allOrg.filter(t => (t.urgency === 'Critical' || t.urgency === 'High') && t.status !== 'Resolved').length;
+      const risk = allOrg.filter(t => sla(t).risk).length, res = allOrg.filter(t => t.status === 'Resolved').length;
+      document.getElementById('dTotal').textContent = total; document.getElementById('dMerged').textContent = `${st.merged} merged`;
+      document.getElementById('dUrgent').textContent = urgent; document.getElementById('dDupes').textContent = st.dupes;
+      document.getElementById('dSla').textContent = `${risk} / ${res}`;
+
+      const pct = total ? Math.round(((total - risk) / total) * 100) : 100, circ = 2 * Math.PI * 44;
+      document.getElementById('v2Ring').innerHTML = `<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#EAE0D5" stroke-width="11"/><circle cx="55" cy="55" r="44" fill="none" stroke="#06B6D4" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(pct/100)*circ} ${circ}" transform="rotate(-90 55 55)"/><text x="55" y="60" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">${pct}%</text></svg>`;
+
+      const list = filtered();
+      const uVal = document.getElementById('v2Urg')?.value || 'ALL', cVal = document.getElementById('v2Cat')?.value || 'ALL', qVal = (document.getElementById('v2Search')?.value || '').trim();
+      const hasF = uVal !== 'ALL' || cVal !== 'ALL' || !!qVal;
+      const fStat = document.getElementById('v2FilterStat'), fBtn = document.getElementById('v2ResetFilterBtn');
+      if (fStat) fStat.textContent = hasF ? `${list.length} of ${total} shown` : '';
+      if (fBtn) fBtn.style.display = hasF ? 'inline-flex' : 'none';
+
+      document.getElementById('v2TopList').innerHTML = list.length ? list.slice(0, 6).map(t => {
+        const s = sla(t);
+        return `<div onclick="openV2Drawer('${t.id}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--border);margin-bottom:8px;cursor:pointer;"><div><strong style="font-size:12px;color:var(--cyan-dark);">${t.id}</strong> <span class="tag t-${t.urgency}">${t.urgency}</span> <b style="font-size:13.5px;margin-left:4px;">${t.subject}</b></div><span class="tag ${s.cls}" data-sla2="${t.id}">${s.txt}</span></div>`;
+      }).join('') : `<div style="padding:18px;text-align:center;border-radius:12px;background:#fff;border:1px dashed var(--border);color:var(--muted);font-size:13px;">No tickets match <b>${uVal}</b> / <b>${cVal}</b>. <button class="btn" style="padding:4px 10px;font-size:11.5px;margin-left:6px;" onclick="resetV2Filters()">Reset</button></div>`;
+
+      document.getElementById('v2TriageGrid').innerHTML = list.length ? list.map(t => {
+        const s = sla(t);
+        return `<div class="glass b6" style="cursor:pointer;" onclick="openV2Drawer('${t.id}')"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong style="color:var(--cyan-dark);">${t.id} • ${t.senderName}</strong><span class="tag t-${t.urgency}">${t.urgency}</span></div><h4 style="color:var(--navy);margin-bottom:8px;">${t.subject}</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><span class="tag t-cat">${t.category} (${t.confidence}%)</span><span class="tag t-cat">Order: ${t.orderId}</span><span class="tag t-cat">${t.amount}</span><span class="tag ${s.cls}" data-sla2="${t.id}">${s.txt}</span></div><div style="font-size:12.5px;color:var(--muted);"><b>Why:</b> ${t.explainability}</div></div>`;
+      }).join('') : `<div class="glass b12" style="text-align:center;padding:28px;color:var(--muted);">No tickets match current filters. <button class="btn btn-navy" style="margin-left:8px;" onclick="resetV2Filters()">Reset Filters</button></div>`;
+
+      document.getElementById('v2Kanban').innerHTML = st.cols.map((col, idx) => {
+        const items = list.filter(t => t.status === col);
+        return `<div class="lane" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop2(event,'${col}')"><div class="lane-head"><span>${col}</span><span class="tag t-cat">${items.length}</span></div>${items.map(t => {
+          const s = sla(t);
+          return `<div class="kcard" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="openV2Drawer('${t.id}')"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:700;color:var(--muted);">${t.id}</span><span class="tag t-${t.urgency}">${t.urgency}</span></div><div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${t.subject}</div><div style="display:flex;justify-content:space-between;align-items:center;" onclick="event.stopPropagation()"><span class="tag ${s.cls}" data-sla2="${t.id}">${s.txt}</span><div>${idx>0?`<button class="btn" style="padding:2px 6px;font-size:11px;" onclick="mv2('${t.id}','${st.cols[idx-1]}')">←</button>`:''}${idx<3?`<button class="btn" style="padding:2px 6px;font-size:11px;" onclick="mv2('${t.id}','${st.cols[idx+1]}')">→</button>`:''}</div></div></div>`;
+        }).join('')}</div>`;
+      }).join('');
+      renderV2History();
+    }
+
+    window.openV2Drawer = (id) => {
+      const t = orgV2Tickets().find(x => x.id === id); if (!t) return;
+      st.selectedId = id; const s = sla(t);
+      const u = AuthV2Service.currentUser, perm = AuthV2Service.roles[u.role];
+      const agents = AuthV2Service.users.filter(x => x.orgId === u.orgId);
+      document.getElementById('v2Drawer').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div><strong style="color:var(--cyan-dark);">${t.id}</strong> <span class="tag t-${t.urgency}">${t.urgency}</span> <span class="tag ${s.cls}" data-sla2="${t.id}">${s.txt}</span></div>
+          <button class="btn" onclick="closeV2Drawer()">✕ Close</button>
+        </div>
+        <h2 style="color:var(--navy);margin-bottom:12px;">${t.subject}</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#F5EBE0;margin-bottom:12px;font-size:12.5px;">
+          <span><b>Assigned:</b> ${t.assignedTo || 'Unassigned'}</span>
+          ${perm.canAssign ? `<select class="input" style="width:auto;padding:5px 10px;font-size:12px;" onchange="assignV2Ticket('${t.id}', this.value)">${agents.map(a => `<option value="${a.name}" ${t.assignedTo===a.name?'selected':''}>Assign → ${a.name} (${a.role})</option>`).join('')}</select>` : ''}
+        </div>
+        <div style="font-size:12.5px;padding:10px;border-radius:12px;background:#F6ECE2;margin-bottom:12px;"><b>Extracted:</b> Order ${t.orderId} • Amount ${t.amount} • ${t.explainability}</div>
+        <h4 style="margin-bottom:8px;">Thread (${t.emails.length})</h4>
+        ${t.emails.map(m => `<div style="padding:10px;border-radius:12px;background:#FBF6F0;border:1px solid var(--border);margin-bottom:8px;font-size:13px;"><b>${m.senderName}:</b> ${m.body}</div>`).join('')}
+        <div class="field" style="margin-top:12px;"><label>Editable AI Reply Draft</label><textarea class="input" id="v2Reply" rows="5">${t.draftReply}</textarea></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;"><button class="btn btn-cyan" onclick="saveV2('${t.id}','Draft Ready')">Save Draft</button><button class="btn btn-navy" onclick="saveV2('${t.id}','Resolved')">Send &amp; Resolve</button></div>
+        <h4 style="margin-bottom:6px;">Collaborator Activity Log</h4>
+        <div style="display:grid;gap:5px;">
+          ${(t.activity || []).slice(0, 6).map(a => `<div style="font-size:12px;padding:7px 10px;border-radius:10px;background:#F6ECE2;border:1px solid var(--border);"><b>${a.by}</b> <span style="color:var(--muted);">(${a.role})</span> — ${a.action} <span style="float:right;color:var(--muted);">${a.at}</span></div>`).join('')}
+        </div>
+      `;
+      document.getElementById('v2DrawerBg').classList.add('open');
+    };
+    window.closeV2Drawer = () => document.getElementById('v2DrawerBg').classList.remove('open');
+    window.saveV2 = (id, col) => {
+      const t = orgV2Tickets().find(x => x.id === id);
+      const rep = document.getElementById('v2Reply');
+      if (!t || !rep) return;
+      if (col === 'Resolved' && !rep.value.trim()) { v2Err('Reply draft cannot be empty before resolving.'); rep.focus(); return; }
+      document.getElementById('v2ErrBar')?.classList.remove('show');
+      t.draftReply = rep.value; t.status = col; logV2Action(t, col === 'Resolved' ? 'Sent reply & Resolved' : 'Saved Draft Ready'); if (col === 'Resolved') saveV2History(t); toast(`${id} → ${col} (by ${AuthV2Service.currentUser.name})`); closeV2Drawer(); render();
+    };
+    window.mv2 = (id, col) => { const t = orgV2Tickets().find(x => x.id === id); if (t) { t.status = col; logV2Action(t, `Moved to ${col}`); if (col === 'Resolved') saveV2History(t); render(); } };
+    window.drop2 = (e, col) => { e.preventDefault(); e.currentTarget.classList.remove('over'); mv2(e.dataTransfer.getData('text/plain'), col); };
+    window.loadV2Sample = () => ingest(MailMindApiService.samples());
+
+    ['v2Subj', 'v2Body'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+      const p = MailMindApiService.analyze({ subject: document.getElementById('v2Subj').value, body: document.getElementById('v2Body').value });
+      document.getElementById('v2Preview').innerHTML = `<span class="tag t-${p.urgency}">${p.urgency}</span> <span class="tag t-cat">${p.category} (${p.confidence}%)</span><div style="margin-top:6px;">Order: <b>${p.orderId}</b> • Amount: <b>${p.amount}</b><br>${p.explainability}</div>`;
+    }));
+    document.getElementById('v2Form').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('v2ErrBar')?.classList.remove('show');
+      const email = document.getElementById('v2Email').value.trim();
+      const subj = document.getElementById('v2Subj').value.trim();
+      const body = document.getElementById('v2Body').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { v2Err('Please enter a valid customer email.'); return; }
+      if (!subj || body.length < 10) { v2Err('Subject and body (min 10 chars) are required.'); return; }
+      ingest([{ senderName: document.getElementById('v2Name').value.trim() || email.split('@')[0], senderEmail: email, subject: subj, body }]);
+      e.target.reset(); goV2('triage');
+    });
+    document.getElementById('v2File').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      document.getElementById('v2ErrBar')?.classList.remove('show');
+      if (!/\.(csv|json|eml|txt)$/i.test(f.name)) { v2Err(`Unsupported file "${f.name}". Use .CSV, .JSON, or .EML.`); e.target.value = ''; return; }
+      if (f.size > 5 * 1024 * 1024) { v2Err('File exceeds 5MB limit.'); e.target.value = ''; return; }
+      const r = new FileReader();
+      r.onerror = () => v2Err('Failed to read uploaded file.');
+      r.onload = () => {
+        try {
+          if (!String(r.result || '').trim()) throw new Error('Empty file.');
+          if (f.name.toLowerCase().endsWith('.json')) { const j = JSON.parse(r.result); ingest(Array.isArray(j) ? j : [j]); }
+          else if (f.name.toLowerCase().endsWith('.csv')) {
+            const lines = r.result.split(/\r?\n/).filter(Boolean);
+            if (lines.length < 2) throw new Error('CSV requires header + at least 1 row.');
+            const heads = lines[0].split(',').map(x => x.trim().toLowerCase()), out = [];
+            for (let i = 1; i < lines.length; i++) { const v = lines[i].split(','), row = {}; heads.forEach((h, idx) => row[h] = (v[idx] || '').replace(/^"|"$/g, '').trim()); out.push({ senderName: row.sendername || row.sender || 'Customer', senderEmail: row.senderemail || row.email || 'user@mail.com', subject: row.subject || 'CSV', body: row.body || row.message || '' }); }
+            ingest(out);
+          } else ingest([{ senderName: 'EML', senderEmail: 'eml@mail.com', subject: f.name, body: r.result.slice(0, 500) }]);
+          goV2('triage');
+        } catch (err) { v2Err(`Invalid file (${f.name}): ${err.message}`); }
+        e.target.value = '';
+      };
+      r.readAsText(f);
+    });
+    document.getElementById('v2Search').addEventListener('input', () => applyV2Filter(false));
+    ['v2Urg', 'v2Cat'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener('change', () => applyV2Filter(true)); el.addEventListener('input', () => applyV2Filter(true)); }
+    });
+
+    setInterval(() => {
+      document.querySelectorAll('[data-sla2]').forEach(el => {
+        const t = st.tickets.find(x => x.id === el.dataset.sla2); if (!t) return;
+        const s = sla(t); el.textContent = s.txt; el.className = `tag ${s.cls}`;
+      });
+    }, 1000);
+
+    const v2Msgs = [{ role: 'ai', text: 'Hi! Ask me about live tickets, overdue SLAs, duplicate check, or thread merging.' }];
+    function drawV2Bot() {
+      const h = v2Msgs.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
+      ['v2InlineMsgs', 'v2FloatMsgs'].forEach(id => { const el = document.getElementById(id); if (el) { el.innerHTML = h; el.scrollTop = el.scrollHeight; } });
+    }
+    window.toggleV2Bot = () => { document.getElementById('v2BotBox').classList.toggle('open'); drawV2Bot(); };
+    window.v2Ask = (q) => {
+      const ql = q.toLowerCase();
+      const over = st.tickets.filter(t => sla(t).txt.startsWith('OVERDUE'));
+      let ans = 'Try asking: "Summarize queue", "Overdue SLAs", "Duplicate check", or "Thread merge".';
+      if (/(queue|overdue|sla)/.test(ql)) ans = `Queue: ${st.tickets.length} tickets • ${over.length} overdue (${over.map(x=>x.id).join(', ')||'None'}) • ${st.merged} merged • ${st.dupes} duplicates blocked.`;
+      else if (/(duplicate)/.test(ql)) ans = `Exact duplicates are hashed and blocked (${st.dupes} blocked so far).`;
+      else if (/(merge|thread)/.test(ql)) ans = `Follow-ups from the same customer merge into one thread and escalate urgency.`;
+      v2Msgs.push({ role: 'user', text: q }, { role: 'ai', text: ans });
+      drawV2Bot();
+    };
+    window.v2Send = (src) => { const el = document.getElementById(src === 'inline' ? 'v2InlineQ' : 'v2FloatQ'); if (!el.value.trim()) return; v2Ask(el.value.trim()); el.value = ''; };
+
+    drawV2Bot();
+    syncV2AuthGate(false);
+
+    // FIRST BACKGROUND ANIMATION: Procedural Sunlit Bokeh Orbs Video (Lighter Warm Tan-Brown)
+    (function initBokehVideo() {
+      const c = document.getElementById('bokehCanvas');
+      const v = document.getElementById('bokehVideo');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const orbs = Array.from({ length: 18 }, (_, i) => ({
+        x: Math.random() * c.width,
+        y: Math.random() * c.height,
+        r: 50 + Math.random() * 115,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.35,
+        color: i % 3 === 0 ? 'rgba(14, 116, 144, 0.14)' : (i % 2 === 0 ? 'rgba(255, 240, 224, 0.36)' : 'rgba(162, 116, 78, 0.22)')
+      }));
+
+      function frame() {
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, '#EFE2D2');
+        g.addColorStop(0.55, '#DEC8AE');
+        g.addColorStop(1, '#CCA985');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        orbs.forEach(o => {
+          o.x += o.vx; o.y += o.vy;
+          if (o.x < -o.r) o.x = c.width + o.r;
+          if (o.x > c.width + o.r) o.x = -o.r;
+          if (o.y < -o.r) o.y = c.height + o.r;
+          if (o.y > c.height + o.r) o.y = -o.r;
+          const rg = ctx.createRadialGradient(o.x, o.y, 4, o.x, o.y, o.r);
+          rg.addColorStop(0, o.color);
+          rg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(frame);
+      }
+      frame();
+      if (c.captureStream && v) {
+        v.srcObject = c.captureStream(30);
+        v.play().catch(() => {});
+      } else {
+        c.style.display = 'block'; c.style.width = '100%'; c.style.height = '100%';
+      }
+    })();
+  </script>
+</body>
+</html>
