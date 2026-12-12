@@ -33,4 +33,5 @@ def handle_process_email():
 if __name__ == "__main__":
     port = int(os.environ.get("ML_PORT", 5001))
     # debug reloader disabled: it would load all models twice
-    app.run(host="0.0.0.0", port=port, debug=False)
+    # Bound to localhost by default (the Node backend talks to 127.0.0.1); set ML_HOST=0.0.0.0 to expose it.
+    app.run(host=os.environ.get("ML_HOST", "127.0.0.1"), port=port, debug=False)

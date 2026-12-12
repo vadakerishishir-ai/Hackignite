@@ -39,7 +39,7 @@ def extract_information(sender: str, subject: str, body: str, category: str):
     """Task 3: Extracts sender details, IDs, amounts, summary, and requested action."""
     full_text = f"{subject} {body}"
 
-    email_match = re.search(r"[\w\.-]+@[\w\.-]+\.\w+", sender)
+    email_match = re.search(r"[\w\.+-]+@[\w\.-]+\.\w+", sender)
     sender_email = email_match.group(0).lower() if email_match else sender.lower()
     sender_name = re.sub(r"<.*?>", "", sender).strip()
     if "@" in sender_name:
@@ -69,7 +69,7 @@ def extract_information(sender: str, subject: str, body: str, category: str):
         "requested_action": action_map.get(category, "Review manually")
     }
 
-def match_thread_or_duplicate(new_email: dict, extracted: dict, existing_tickets: list):
+def match_thread_or_duplicate(new_email: dict, extracted: dict, existing_tickets: list, reply_to_ticket_id=None):
     """Tasks 4 & 5: Duplicate detection and context-aware email threading."""
     if not existing_tickets:
         return {"status": "NEW_TICKET", "matched_ticket_id": None, "similarity_score": 0.0, "match_reason": None}
@@ -85,7 +85,9 @@ def match_thread_or_duplicate(new_email: dict, extracted: dict, existing_tickets
 
     for ticket in existing_tickets:
         t_sender = (ticket.get("sender_email") or "").lower()
-        if t_sender != new_sender:
+        # An In-Reply-To header pointing at this ticket is a strong signal, even from another address.
+        is_reply = reply_to_ticket_id is not None and ticket["id"] == reply_to_ticket_id
+        if t_sender != new_sender and not is_reply:
             continue
 
         t_text = f"{ticket.get('subject', '')} {ticket.get('body', '')}"
@@ -106,12 +108,14 @@ def match_thread_or_duplicate(new_email: dict, extracted: dict, existing_tickets
         shared_order = bool(new_orders & t_orders)
         same_subject = (new_norm_sub == t_norm_sub and len(new_norm_sub) > 3)
 
-        if shared_order or same_subject or sim >= 0.35:
-            effective_score = max(sim, 0.75 if shared_order else 0.65 if same_subject else sim)
+        if is_reply or shared_order or same_subject or sim >= 0.35:
+            effective_score = max(sim, 0.9 if is_reply else 0.75 if shared_order else 0.65 if same_subject else sim)
             if effective_score > best_score:
                 best_score = effective_score
                 best_match = ticket["id"]
-                if shared_order:
+                if is_reply:
+                    match_reason = "Matched In-Reply-To header of an open ticket"
+                elif shared_order:
                     match_reason = f"Matched Order ID {list(new_orders & t_orders)[0]} from same sender"
                 elif same_subject:
                     match_reason = "Matched normalized email subject thread"
@@ -185,7 +189,8 @@ def process_email(email_payload: dict, existing_tickets: list = None):
 
     # 4 & 5. Duplicate Detection & Thread Matching
     thread_result = match_thread_or_duplicate(
-        {"subject": subject, "body": body}, extracted, existing_tickets
+        {"subject": subject, "body": body}, extracted, existing_tickets,
+        reply_to_ticket_id=email_payload.get("in_reply_to_ticket_id")
     )
 
     matched_ticket = next(

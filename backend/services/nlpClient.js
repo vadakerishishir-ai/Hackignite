@@ -14,13 +14,21 @@ async function request(path, options = {}) {
   }
 }
 
-/** Calls the Python ML engine: POST /process-email */
-export function analyzeEmail(email, existingTickets = []) {
+/**
+ * Calls the Python ML engine: POST /process-email
+ * `replyToTicketId` (optional) = id of the open ticket named by the email's In-Reply-To header.
+ */
+export function analyzeEmail(email, existingTickets = [], replyToTicketId = null) {
   return request("/process-email", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: { sender: email.sender, subject: email.subject, body: email.body },
+      email: {
+        sender: email.sender,
+        subject: email.subject,
+        body: email.body,
+        ...(replyToTicketId != null && { in_reply_to_ticket_id: replyToTicketId })
+      },
       existing_tickets: existingTickets
     })
   });

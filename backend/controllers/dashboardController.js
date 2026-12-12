@@ -1,4 +1,5 @@
 import db from "../config/db.js";
+import { enrichTickets } from "../services/slaService.js";
 
 export function getStats(req, res, next) {
   try {
@@ -6,11 +7,16 @@ export function getStats(req, res, next) {
     const totalTickets = db.prepare("SELECT COUNT(*) AS count FROM tickets").get().count;
     const openTickets = db.prepare("SELECT COUNT(*) AS count FROM tickets WHERE status = 'Open'").get().count;
     const resolvedTickets = db.prepare("SELECT COUNT(*) AS count FROM tickets WHERE status = 'Resolved'").get().count;
-    const now = new Date().toISOString();
-    const overdueTickets = db.prepare("SELECT COUNT(*) AS count FROM tickets WHERE sla_deadline IS NOT NULL AND sla_deadline < ? AND status NOT IN ('Resolved','Closed')").get(now).count;
+    // Live SLA breakdown (same rules as /api/sla/alerts): Resolved/Closed stop monitoring, Spam has no SLA.
+    const sla = enrichTickets(db.prepare("SELECT status, sla_deadline FROM tickets").all());
+    const countState = state => sla.filter(t => t.sla_state === state).length;
+    const overdueTickets = countState("OVERDUE");
+    const approachingBreach = countState("APPROACHING_BREACH");
+    const onTrack = countState("ON_TRACK");
+    const noSla = countState("NO_SLA");
     const duplicatesSuppressed = db.prepare("SELECT COUNT(*) AS count FROM emails WHERE thread_status = 'DUPLICATE'").get().count;
     const followUps = db.prepare("SELECT COUNT(*) AS count FROM emails WHERE thread_status = 'FOLLOW_UP'").get().count;
-    res.json({ success: true, data: { totalEmails, totalTickets, openTickets, resolvedTickets, overdueTickets, duplicatesSuppressed, followUps } });
+    res.json({ success: true, data: { totalEmails, totalTickets, openTickets, resolvedTickets, overdueTickets, approachingBreach, onTrack, noSla, duplicatesSuppressed, followUps } });
   } catch (error) { next(error); }
 }
 

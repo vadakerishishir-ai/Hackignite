@@ -1,0 +1,75 @@
+[
+  {
+    "messageId": "msg-001",
+    "sender": "alice@customer.com",
+    "subject": "Application crashes during payment",
+    "body": "Checkout crashes every time I click Pay Now.",
+    "category": "Bug",
+    "urgency": "Critical",
+    "offsetMinutesFromNow": -120
+  },
+  {
+    "messageId": "msg-002",
+    "sender": "bob@customer.com",
+    "subject": "Refund not received",
+    "body": "I cancelled order #4821 three days ago and still see no refund.",
+    "category": "Refund",
+    "urgency": "High",
+    "offsetMinutesFromNow": -1410
+  },
+  {
+    "messageId": "msg-003",
+    "sender": "carol@customer.com",
+    "subject": "How to change my password?",
+    "body": "Where can I update my account password in settings?",
+    "category": "Inquiry",
+    "urgency": "Low",
+    "offsetMinutesFromNow": -60
+  },
+  {
+    "messageId": "msg-004",
+    "sender": "promo@spammer.biz",
+    "subject": "Congratulations, claim your prize",
+    "body": "Click this link to claim your free gift card!",
+    "category": "Spam",
+    "urgency": "Low",
+    "offsetMinutesFromNow": -30
+  },
+  {
+    "messageId": "msg-005",
+    "sender": "dave@customer.com",
+    "subject": "Payment deducted twice",
+    "body": "My card was charged twice for invoice #9910.",
+    "category": "Bug",
+    "urgency": "Critical",
+    "offsetMinutesFromNow": -255
+  },
+  {
+    "messageId": "msg-006",
+    "sender": "eve@customer.com",
+    "subject": "Please update my refund status",
+    "body": "Any update on my pending refund from yesterday?",
+    "category": "Refund",
+    "urgency": "Medium",
+    "offsetMinutesFromNow": -180
+  },
+  {
+    "messageId": "msg-007",
+    "inReplyTo": "msg-001",
+    "sender": "alice@customer.com",
+    "subject": "Re: Application crashes during payment",
+    "body": "Follow-up: this happens on both Chrome and Safari.",
+    "category": "Bug",
+    "urgency": "Critical",
+    "offsetMinutesFromNow": -15
+  },
+  {
+    "messageId": "msg-001",
+    "sender": "alice@customer.com",
+    "subject": "Application crashes during payment",
+    "body": "Checkout crashes every time I click Pay Now.",
+    "category": "Bug",
+    "urgency": "Critical",
+    "offsetMinutesFromNow": -119
+  }
+]
