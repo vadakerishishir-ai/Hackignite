@@ -10,7 +10,7 @@
   <style>
     :root {
       --bg: #F5EFE6;
-      --bisque: #EAE0D2;
+      --bisque: #d8bf9f;
       --card: #FFFCF8;
       --navy: #1E1813;
       --cyan: #166534;
@@ -46,6 +46,9 @@
     .faq3 button { width: 100%; border: none; background: transparent; padding: 13px 16px; display: flex; justify-content: space-between; font-family: inherit; font-weight: 700; font-size: 13.5px; color: var(--navy); cursor: pointer; text-align: left; }
     .faq3 div { display: none; padding: 0 16px 13px; font-size: 12.5px; color: var(--muted); }
     .faq3.hidden { display: none; }
+    .faq3.open > div {
+    display: block;
+}
 
     /* Help Center Banner & 3-Card Overlap (Inspired by Reference) */
     .help-hero-wrap {
